@@ -108,3 +108,54 @@ test('a command that gets no reply times out with the command named', async () =
   const c = new RepeaterClient(fakePort({}));
   await assert.rejects(() => c.send('set tx 22', { timeout: 60 }), /did not answer "set tx 22"/);
 });
+
+// ---- Admin password ---------------------------------------------------------
+import { adminPasswordProblem, RepeaterClient as PwClient } from '../public/js/repeater.js';
+
+test('admin password limits match the firmware', () => {
+  assert.equal(adminPasswordProblem('s3cret-Repeat'), '');
+  assert.equal(adminPasswordProblem('123456789012345'), '');
+  assert.notEqual(adminPasswordProblem('1234567890123456'), '');
+  assert.notEqual(adminPasswordProblem(''), '');
+  assert.notEqual(adminPasswordProblem('password'), '');
+  assert.notEqual(adminPasswordProblem(' padded'), '');
+  assert.notEqual(adminPasswordProblem('two\nlines'), '');
+});
+
+function pwClient(reply) {
+  const c = Object.create(PwClient.prototype);
+  c.sent = [];
+  c.send = async (cmd) => { c.sent.push(cmd); return typeof reply === 'function' ? reply(cmd) : reply; };
+  return c;
+}
+
+test('setAdminPassword sends `password` and accepts the echo', async () => {
+  const c = pwClient((cmd) => `password now: ${cmd.slice(9)}`);
+  await c.setAdminPassword('hunter2-ok');
+  assert.deepEqual(c.sent, ['password hunter2-ok']);
+});
+
+test('setAdminPassword errors never contain the password', async () => {
+  for (const reply of ['Error, must differ from guest and ro passwords', 'Unknown command', 'password now: else']) {
+    const c = pwClient(reply);
+    await assert.rejects(c.setAdminPassword('Zq9-secret'), (err) => {
+      assert.ok(!err.message.includes('Zq9-secret'), err.message);
+      return true;
+    });
+  }
+});
+
+import { planRepeater as planR } from '../public/js/configure.js';
+import { validateConfig as vc } from '../public/js/profile.js';
+import { readFileSync as rf } from 'node:fs';
+
+test('the plan changes the password only when one is given, and never reports it', async () => {
+  const profile = vc(JSON.parse(rf(new URL('../public/config.json', import.meta.url))));
+  const client = { setAdminPassword: async () => {} };
+  const without = planR(client, { name: 'AUS-Test', gps: false, device: {}, profile });
+  assert.ok(!without.some((s) => s.label === 'Change admin password'));
+  const steps = planR(client, { name: 'AUS-Test', gps: false, device: {}, profile, adminPassword: 'Zq9-secret' });
+  const step = steps.find((s) => s.label === 'Change admin password');
+  const detail = await step.run();
+  assert.ok(!detail.includes('Zq9-secret'));
+});
