@@ -13,3 +13,5 @@ const meta = (name) => (typeof document === 'undefined'
 
 export const BASE = meta('lasso-base') ?? '';
 export const API = meta('lasso-api') ?? '/api';
+/** localStorage key for the chosen region, shareable with the rest of a site. */
+export const REGION_KEY = meta('lasso-region-key') ?? 'lasso.region';

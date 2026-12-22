@@ -15,6 +15,7 @@ import { CompanionClient } from './companion.js';
 import { RepeaterClient, regionPutLine } from './repeater.js';
 import { planCompanion, planRepeater, runPlan, validateNodeName, pathHashBytes } from './configure.js';
 import { explainNoAnswer } from './diagnose.js';
+import { createDirectoryPicker } from './directory-ui.js';
 import { detect } from './capability.js';
 import {
   STEP, SLUG, STEP_BY_SLUG, SLUG_BY_STEP, reachable, nearestReachable, downloadIsCurrent,
@@ -724,6 +725,9 @@ function adopt(transport, found) {
   renderDevice();
   renderSettingsInto($('#settings-list'), state.kind);
   renderRegionField(state.kind);
+  picker?.show(state.kind === 'companion');
+  const backup = $('#backup-field');
+  if (backup) backup.hidden = state.kind !== 'repeater';
 
   const input = $('#node-name');
   if (!input.value && state.selfInfo.name) input.value = state.selfInfo.name;
@@ -830,6 +834,7 @@ function renderConfigureCommands(kind, name, gps, regions) {
       `tx power      ${PROFILE.txPowerDbm} dBm`,
       `path.hash     mode ${PROFILE.pathHashMode} (${pathHashBytes(PROFILE.pathHashMode)}-byte)`,
       `gps           ${gps ? 'on, and adverts carry position' : 'left off'}`,
+      ...(picker?.previewLines() ?? []),
       'clock         synced from this computer',
     ].join('\n');
   }
@@ -941,8 +946,12 @@ async function apply() {
   $('#btn-apply').disabled = true;
   $('#progress-list').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 
+  const channels = state.kind === 'companion' && picker ? await picker.channelsWithSecrets() : [];
+  const rooms = state.kind === 'companion' && picker ? picker.rooms() : [];
+  inputs.rooms = rooms;
+
   const steps = state.kind === 'companion'
-    ? planCompanion(state.client, { ...inputs, selfInfo: state.selfInfo, profile: PROFILE })
+    ? planCompanion(state.client, { ...inputs, selfInfo: state.selfInfo, profile: PROFILE, channels, rooms })
     : planRepeater(state.client, { ...inputs, profile: PROFILE, regions: $('#regions-enabled').checked });
 
   try {
@@ -966,11 +975,59 @@ function finish(results, inputs) {
     .join('');
   $('#done-notes-wrap').hidden = skipped.length === 0;
   $('#done-repeater-note').hidden = state.kind !== 'repeater';
+  const roomList = $('#done-rooms');
+  if (roomList) {
+    const rooms = inputs.rooms ?? [];
+    roomList.replaceChildren(...rooms.map((m) => {
+      const li = document.createElement('li');
+      li.append(Object.assign(document.createElement('strong'), { textContent: m.name }), ': ');
+      if (m.guestPassword) {
+        li.append('guest password ', Object.assign(document.createElement('code'), { textContent: m.guestPassword }));
+      } else {
+        li.append('open, no password needed');
+      }
+      return li;
+    }));
+    $('#done-rooms-wrap').hidden = rooms.length === 0;
+  }
 
   state.configured = true;
   goto(STEP.done);
   // Release the port so the MeshCore app can connect to the radio next.
   state.transport?.close().catch(() => {});
+}
+
+/**
+ * Saves the repeater's private key to a file before anything is changed.
+ * Nothing this tool sends touches the key; the backup is for the day the
+ * radio is reflashed or replaced, so it comes back as the same node.
+ */
+async function backupKey() {
+  const status = $('#backup-status');
+  try {
+    const key = await state.client.getPrivateKey();
+    const name = $('#node-name').value.trim() || state.selfInfo.name || 'repeater';
+    const text = [
+      'MeshCore repeater identity backup',
+      `Node: ${name}`,
+      `Saved: ${new Date().toISOString()}`,
+      '',
+      'Keep this file private: anyone who has it can act as this node.',
+      '',
+      'To restore, in the serial console:',
+      `set prv.key ${key}`,
+      'reboot',
+      '',
+    ].join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+    a.download = `${name.replace(/[^\w.-]+/g, '_')}-identity.txt`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    status.textContent = 'Saved to your downloads. Keep it somewhere private.';
+  } catch (err) {
+    status.textContent = `Could not read the key: ${err.message}`;
+  }
 }
 
 // --- helpers --------------------------------------------------------------
@@ -1018,6 +1075,13 @@ try {
 
 renderBranding();
 renderRegions();
+
+// Channels and rooms, when the config names a directory feed. Loads in the
+// background; if it fails the step simply does not appear.
+const picker = PROFILE.directory && $('#directory-field')
+  ? createDirectoryPicker($('#directory-field'), PROFILE.directory, { onChange: refreshCommands })
+  : null;
+picker?.load();
 renderOfficialCard();
 
 /* Only the steps that actually touch hardware are gated. Choosing a board,
@@ -1046,6 +1110,7 @@ $('#btn-flash-continue').addEventListener('click', () => { preferConnection(); g
 $('#btn-serial').addEventListener('click', connectSerial);
 $('#btn-ble').addEventListener('click', connectBle);
 $('#btn-apply').addEventListener('click', apply);
+$('#btn-backup-key')?.addEventListener('click', backupKey);
 $('#progress-retry').addEventListener('click', () => {
   $('#progress-list').hidden = true;
   $('#progress-error').hidden = true;

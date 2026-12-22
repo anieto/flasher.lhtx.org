@@ -245,6 +245,14 @@
       <span class="hint">Turns on the GPS receiver <em>and</em> tells the radio to include its live position each time it announces itself, so it shows up on the mesh map. Leave it off for anything you carry around, or if you'd rather not publish where the node lives: the receiver stays off and adverts carry no position. Radios without GPS hardware just skip this.</span>
     </p>
 
+    <!-- Filled by directory-ui.js when config.json names a directory feed; companions only. -->
+    <fieldset class="field directory" id="directory-field" hidden></fieldset>
+
+    <div class="field backup" id="backup-field" hidden>
+      <p><strong>Back up this repeater's identity first.</strong> Its private key is what makes it the same node to everyone else. Nothing here changes it, but a copy lets you bring the node back after a reflash or a new board.</p>
+      <p class="actions"><button id="btn-backup-key" type="button">Download identity backup</button> <span id="backup-status" class="muted" role="status"></span></p>
+    </div>
+
     <p class="field check" id="regions-field" hidden>
       <label for="regions-enabled"><input id="regions-enabled" type="checkbox"> Set the region scope</label>
       <span class="hint" id="regions-hint"></span>
@@ -282,6 +290,12 @@
     <div id="done-notes-wrap" hidden>
       <h3>Worth knowing</h3>
       <ul id="done-notes"></ul>
+    </div>
+
+    <div id="done-rooms-wrap" hidden>
+      <h3>Log in to your rooms</h3>
+      <p>In the app, open each room from your contacts and log in:</p>
+      <ul id="done-rooms"></ul>
     </div>
 
     <p id="done-repeater-note" hidden><strong>Your repeater is restarting</strong> to pick up the new radio settings. It announces itself to its neighbors about 16 seconds after boot and to the whole mesh on the flood interval, so it should appear as a contact on your companion within a minute. If not, log in to it from the app and send a flood advert.</p>
