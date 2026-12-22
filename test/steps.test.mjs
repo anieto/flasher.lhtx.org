@@ -103,3 +103,34 @@ test('an unknown step is never reachable', () => {
   assert.equal(reachable(at(), 99), false);
   assert.equal(reachable(at(), undefined), false);
 });
+
+// ---- Start screen and the two paths ------------------------------------------
+import { PATHS, impliedPath } from '../public/js/steps.js';
+
+test('the start screen is always reachable and stays put', () => {
+  assert.equal(reachable(at({ board: null, roleKey: '' }), STEP.start), true);
+  assert.equal(nearestReachable(at(), STEP.start), STEP.start);
+});
+
+test('a radio already running MeshCore never falls back to the board picker', () => {
+  const existing = at({ board: null, roleKey: '', path: 'existing' });
+  assert.equal(nearestReachable(existing, STEP.configure), STEP.connect);
+  assert.equal(nearestReachable(existing, STEP.done), STEP.connect);
+  assert.equal(nearestReachable(existing, STEP.flash), STEP.connect, 'flash is not on this path');
+  assert.equal(nearestReachable({ ...existing, client: {} }, STEP.done), STEP.configure);
+});
+
+test('the install path keeps the old fallbacks', () => {
+  const install = at({ board: null, roleKey: '', path: 'install' });
+  assert.equal(nearestReachable(install, STEP.flash), STEP.radio);
+});
+
+test('deep links imply a path', () => {
+  assert.equal(impliedPath(STEP.radio), 'install');
+  assert.equal(impliedPath(STEP.flash), 'install');
+  assert.equal(impliedPath(STEP.connect), 'existing');
+  assert.equal(impliedPath(STEP.done), 'existing');
+  assert.equal(impliedPath(STEP.start), '');
+  assert.deepEqual(PATHS.existing, [STEP.connect, STEP.configure, STEP.done]);
+  assert.equal(PATHS.install.length, 6);
+});
