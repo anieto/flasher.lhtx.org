@@ -12,6 +12,8 @@
  *   src/helpers/CommonCLI.cpp             advert interval bounds
  */
 
+import { BASE } from './paths.js';
+
 export const FIRMWARE_LIMITS = {
   // Sent as kHz and Hz on the wire; firmware range-checks both.
   frequencyMHz: { min: 150, max: 2500 },
@@ -192,7 +194,7 @@ export function validateConfig(raw) {
 }
 
 /** Fetches and validates config.json. */
-export async function loadProfile(url = '/config.json') {
+export async function loadProfile(url = `${BASE}/config.json`) {
   let response;
   try {
     response = await fetch(url, { cache: 'no-cache' });

@@ -17,9 +17,11 @@
  * downloadFirmware touch the network.
  */
 
+import { API, BASE } from './paths.js';
+
 export const ESP32_APP_OFFSET = 0x10000;
 
-export async function loadBoards(liveUrl = '/api/boards', fallbackUrl = '/boards.json') {
+export async function loadBoards(liveUrl = `${API}/boards`, fallbackUrl = `${BASE}/boards.json`) {
   try {
     const res = await fetch(liveUrl, { cache: 'no-cache' });
     const body = await res.json();
@@ -32,7 +34,7 @@ export async function loadBoards(liveUrl = '/api/boards', fallbackUrl = '/boards
   }
 }
 
-export async function loadReleases(url = '/api/releases') {
+export async function loadReleases(url = `${API}/releases`) {
   const res = await fetch(url);
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(body.error ?? `Could not load the firmware releases (HTTP ${res.status}).`);
@@ -81,7 +83,7 @@ export function pickAsset(board, roleKey, release, { fresh = true } = {}) {
     size: asset.size,
     sha256: asset.sha256,
     upstream: asset.upstream,
-    proxy: `/api/firmware/${encodeURIComponent(release.tag)}/${encodeURIComponent(asset.name)}`,
+    proxy: `${API}/firmware/${encodeURIComponent(release.tag)}/${encodeURIComponent(asset.name)}`,
     release,
   };
 }
