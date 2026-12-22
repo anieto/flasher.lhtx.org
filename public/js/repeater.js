@@ -79,6 +79,17 @@ export class RepeaterClient {
     }
   }
 
+  /**
+   * The repeater's identity, for a backup before anything is changed. Serial
+   * only (the firmware refuses it over the air). Reply is "> <128 hex>".
+   */
+  async getPrivateKey() {
+    const reply = await this.send('get prv.key');
+    const match = reply.match(/^>\s*([0-9a-fA-F]{128})\s*$/);
+    if (!match) throw new Error(`unexpected reply to "get prv.key": ${reply.slice(0, 40)}`);
+    return match[1].toLowerCase();
+  }
+
   setName(name) {
     return this.command(`set name ${name}`, 'Set node name');
   }

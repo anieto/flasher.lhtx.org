@@ -2,9 +2,9 @@
   "$comment": "The only file you need to edit to retune this configurator. Values are validated against the firmware's accepted ranges on load and by `npm test` - see FIRMWARE_LIMITS in public/js/profile.js. After editing, run `npm run docs` to refresh the table in README.md.",
 
   "network": {
-    "name": "Liberty Hill Mesh",
-    "site": "https://lhtx.org/",
-    "guide": "https://lhtx.org/join/"
+    "name": "MeshTexas",
+    "site": "https://meshtexas.org/",
+    "guide": "https://meshtexas.org/settings/"
   },
 
   "preset": {
@@ -21,23 +21,19 @@
   "minFirmwareForPathHash": "1.18.0",
 
   "repeater": {
-    "floodAdvertHours": 12,
-    "zeroHopAdvertMinutes": 60
+    "floodAdvertHours": 24,
+    "zeroHopAdvertMinutes": 240
   },
 
   "$regionsComment": "Optional repeater region scope, applied only when the operator ticks the box on the configure step. Order matters: a parent must appear before any child that names it, which is the order `region put` needs. Regions scope what a repeater re-transmits; they are not radio settings and not channels. Omit this key entirely to hide the feature.",
 
-  "regions": [
-    { "name": "us" },
-    { "name": "us-tx", "parent": "us" },
-    { "name": "us-tx-central", "parent": "us-tx" },
-    { "name": "us-tx-aus", "parent": "us-tx-central" },
-    { "name": "us-tx-austin", "parent": "us-tx-aus" },
-    { "name": "us-tx-leander", "parent": "us-tx-aus" },
-    { "name": "us-tx-libertyhill", "parent": "us-tx-aus" },
-    { "name": "us-tx-lhtx", "parent": "us-tx-libertyhill" },
-    { "name": "lhtx" }
-  ],
+  "regions": [],
+
+  "$directoryComment": "Optional. A feed of hashtag channels and room servers to offer on the companion configure step (format in public/js/directory.js). Statewide entries and the chosen region's are ticked; the rest are offered unticked. Omit to hide the step.",
+
+  "directory": {
+    "url": "/api/directory"
+  },
 
   "otherRegions": [
     { "label": "EU / UK",     "summary": "869.618 MHz · SF8 · BW62.5 · CR8" },

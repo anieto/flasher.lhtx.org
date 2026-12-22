@@ -22,8 +22,8 @@ is one the whole network has to agree on.
 | Node name | yours |
 | GPS | your choice; on also sets `advert_loc_policy` to share the live fix, so the node appears on the map; off leaves position sharing untouched |
 | Clock | synced from the browser |
-| Flood advert interval | every 12 hours *(repeaters only)* |
-| Zero-hop advert interval | every 60 minutes *(repeaters only)* |
+| Flood advert interval | every 24 hours *(repeaters only)* |
+| Zero-hop advert interval | every 240 minutes *(repeaters only)* |
 
 <!-- END GENERATED SETTINGS -->
 

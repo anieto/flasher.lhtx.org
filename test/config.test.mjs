@@ -18,7 +18,16 @@ test('the shipped config.json is valid', () => {
   const p = validateConfig(RAW);
   assert.equal(typeof p.label, 'string');
   assert.ok(p.radio.freqMHz > 0);
-  assert.equal(p.network.name, 'Liberty Hill Mesh');
+  assert.equal(p.network.name, 'MeshTexas');
+  // meshtexas.org/settings recommends these; Lasso must not disagree.
+  assert.equal(p.floodAdvertHours, 24);
+  assert.equal(p.zeroHopAdvertMinutes, 240);
+  assert.deepEqual(p.directory, { url: '/api/directory' });
+});
+
+test('directory is optional, and its url must be a path or an http(s) URL', () => {
+  assert.equal(validateConfig(clone((c) => { delete c.directory; })).directory, null);
+  assert.throws(() => validateConfig(clone((c) => { c.directory = { url: 'api/directory' }; })), /directory\.url/);
 });
 
 test('the summary is derived from the values, so it cannot drift', () => {

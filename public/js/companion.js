@@ -11,6 +11,7 @@
 
 export const CMD = {
   APP_START: 1,
+  ADD_UPDATE_CONTACT: 9,
   SET_DEVICE_TIME: 6,
   SEND_SELF_ADVERT: 7,
   SET_ADVERT_NAME: 8,
@@ -18,6 +19,9 @@ export const CMD = {
   SET_RADIO_TX_POWER: 12,
   REBOOT: 19,
   DEVICE_QUERY: 22,
+  GET_CONTACT_BY_KEY: 30,
+  GET_CHANNEL: 31,
+  SET_CHANNEL: 32,
   SET_CUSTOM_VAR: 41,
   SET_OTHER_PARAMS: 38,
   SET_PATH_HASH_MODE: 61,
@@ -26,9 +30,35 @@ export const CMD = {
 export const RESP = {
   OK: 0,
   ERR: 1,
+  CONTACT: 3,
   SELF_INFO: 5,
   DEVICE_INFO: 13,
+  CHANNEL_INFO: 18,
 };
+
+/** Contact types (AdvertDataHelpers.h ADV_TYPE_*). */
+export const CONTACT_TYPE = { CHAT: 1, REPEATER: 2, ROOM: 3, SENSOR: 4 };
+
+/** ContactInfo.out_path_len for "no known route yet": the radio floods until it learns one. */
+const OUT_PATH_UNKNOWN = 0xff;
+const MAX_PATH_SIZE = 64;
+const NAME_BYTES = 32;   // channel and contact names: char[32], NUL-terminated
+const SECRET_BYTES = 16; // CMD_SET_CHANNEL: "only 128-bit supported"
+
+const hex = (bytes) => [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+function fromHex(text, length) {
+  const clean = String(text).trim().toLowerCase();
+  if (!new RegExp(`^[0-9a-f]{${length * 2}}$`).test(clean)) throw new Error(`expected ${length * 2} hex characters`);
+  return Uint8Array.from(clean.match(/../g), (h) => parseInt(h, 16));
+}
+/** UTF-8 bytes in a fixed field, NUL-padded; the caller has already checked the length. */
+function fixedString(text, size) {
+  const out = new Uint8Array(size);
+  const bytes = new TextEncoder().encode(text);
+  if (bytes.length >= size) throw new Error(`"${text}" is longer than the radio stores (${size - 1} bytes)`);
+  out.set(bytes);
+  return out;
+}
 
 /** advert_loc_policy values (CommonCLI.h). */
 export const ADVERT_LOC = { NONE: 0, SHARE: 1, PREFS: 2 };
@@ -96,6 +126,9 @@ export class CompanionClient {
     }
     const info = {
       protocolVersion: frame[1],
+      // v3+: MAX_CONTACTS / 2 and MAX_GROUP_CHANNELS. Zero on older firmware.
+      maxContacts: frame[2] * 2,
+      maxChannels: frame[3],
       firmwareBuildDate: cstr(frame, 8, 12),
       manufacturer: cstr(frame, 20, 40),
       firmwareVersion: cstr(frame, 60, 20),
@@ -107,7 +140,7 @@ export class CompanionClient {
   }
 
   /** Starts an app session; the reply carries the device's current settings. */
-  async appStart(appName = 'LibertyHill') {
+  async appStart(appName = 'Lasso') {
     const name = new TextEncoder().encode(appName);
     const frame = await this.request([CMD.APP_START, 1, 0, 0, 0, 0, 0, 0, ...name]);
     if (frame[0] !== RESP.SELF_INFO) {
@@ -210,6 +243,69 @@ export class CompanionClient {
       policy,
       selfInfo.multiAcks ?? 0,
     ], 'Share position in adverts');
+  }
+
+  /**
+   * One channel slot, or null past the last one. An unused slot has an empty
+   * name and an all-zero secret.
+   */
+  async getChannel(index) {
+    const frame = await this.request([CMD.GET_CHANNEL, index]);
+    if (frame[0] === RESP.ERR && frame[1] === 2) return null; // ERR_CODE_NOT_FOUND: no such slot
+    if (frame[0] !== RESP.CHANNEL_INFO) throw new Error(`Read channel ${index}: unexpected response 0x${frame[0].toString(16)}`);
+    const secret = frame.subarray(2 + NAME_BYTES, 2 + NAME_BYTES + SECRET_BYTES);
+    return {
+      index: frame[1],
+      name: cstr(frame, 2, NAME_BYTES),
+      secret: hex(secret),
+      empty: cstr(frame, 2, NAME_BYTES) === '' && secret.every((b) => b === 0),
+    };
+  }
+
+  /** Every slot, stopping at the first index the radio says does not exist. */
+  async listChannels(max = 64) {
+    const slots = [];
+    for (let i = 0; i < max; i++) {
+      const slot = await this.getChannel(i);
+      if (!slot) break;
+      slots.push(slot);
+    }
+    return slots;
+  }
+
+  /** Writes a channel slot: a name and its 128-bit secret (32 hex characters). */
+  async setChannel(index, name, secretHex) {
+    return this.command(
+      [CMD.SET_CHANNEL, index, ...fixedString(name, NAME_BYTES), ...fromHex(secretHex, SECRET_BYTES)],
+      `Add ${name}`,
+    );
+  }
+
+  /** True when a contact with this public key is already saved on the radio. */
+  async hasContact(publicKeyHex) {
+    const frame = await this.request([CMD.GET_CONTACT_BY_KEY, ...fromHex(publicKeyHex, 32)]);
+    if (frame[0] === RESP.CONTACT) return true;
+    if (frame[0] === RESP.ERR && frame[1] === 2) return false;
+    throw new Error(`Look up contact: unexpected response 0x${frame[0].toString(16)}`);
+  }
+
+  /**
+   * Saves a contact by key, the way the app's "add by key" does: no route
+   * yet (the radio floods until it learns one) and no advert timestamp. An
+   * existing contact with the same key would be overwritten, so callers check
+   * hasContact() first.
+   */
+  async addContact({ publicKey, name, type = CONTACT_TYPE.ROOM }) {
+    return this.command([
+      CMD.ADD_UPDATE_CONTACT,
+      ...fromHex(publicKey, 32),
+      type,
+      0,                      // flags
+      OUT_PATH_UNKNOWN,
+      ...new Uint8Array(MAX_PATH_SIZE),
+      ...fixedString(name, NAME_BYTES),
+      0, 0, 0, 0,             // last_advert_timestamp
+    ], `Add ${name}`);
   }
 
   /** The radio reboots without replying, so this is fire-and-forget. */

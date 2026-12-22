@@ -7,6 +7,8 @@
  * note and carry on; anything else aborts the run.
  */
 
+import { planChannels } from './directory.js';
+
 /** Sentinel a step returns to mark itself skipped rather than done. */
 export const SKIP = Symbol('skip');
 
@@ -175,10 +177,69 @@ const clockStep = (client) => ({
   },
 });
 
+const list = (items) => items.join(', ');
+
+/**
+ * Channels and rooms the person ticked, companion firmware only.
+ *
+ * Channels go into empty slots only (see planChannels); a channel already on
+ * the radio under its key is left where it is. Rooms are saved as contacts
+ * unless one with that key is already there, so an existing room keeps its
+ * learned route and login. Both are optional: a full radio or an old firmware
+ * is reported, and the rest of the run carries on.
+ */
+function directorySteps(client, { channels = [], rooms = [], maxChannels = 0 }) {
+  const steps = [];
+  if (channels.length) {
+    steps.push({
+      label: `Add ${channels.length === 1 ? 'a channel' : `${channels.length} channels`}`,
+      optional: true,
+      run: async () => {
+        const slots = await client.listChannels(maxChannels || 64);
+        const plan = planChannels(slots, channels);
+        for (const c of plan.filter((p) => p.action === 'add')) await client.setChannel(c.index, c.name, c.secret);
+        const added = plan.filter((p) => p.action === 'add').map((p) => p.name);
+        const present = plan.filter((p) => p.action === 'present').map((p) => p.name);
+        const full = plan.filter((p) => p.action === 'full').map((p) => p.name);
+        const clashes = plan.filter((p) => p.clash !== null && p.action !== 'present')
+          .map((p) => `"${slots[p.clash].name}" in slot ${p.clash} has a different key than ${p.name}, so it was left alone`);
+        const parts = [];
+        if (added.length) parts.push(`added ${list(added)}`);
+        if (present.length) parts.push(`already there: ${list(present)}`);
+        if (full.length) parts.push(`no free slot for ${list(full)}`);
+        parts.push(...clashes);
+        if (full.length && !added.length) throw new Error(parts.join('; '));
+        return parts.join('; ');
+      },
+    });
+  }
+  if (rooms.length) {
+    steps.push({
+      label: `Add ${rooms.length === 1 ? 'a room server' : `${rooms.length} room servers`}`,
+      optional: true,
+      run: async () => {
+        const added = [];
+        const present = [];
+        for (const room of rooms) {
+          if (await client.hasContact(room.publicKey)) { present.push(room.name); continue; }
+          await client.addContact({ publicKey: room.publicKey, name: room.name });
+          added.push(room.name);
+        }
+        const parts = [];
+        if (added.length) parts.push(`added ${list(added)}`);
+        if (present.length) parts.push(`already saved: ${list(present)}`);
+        return parts.join('; ');
+      },
+    });
+  }
+  return steps;
+}
+
 /** Companion firmware. It has no advert-interval settings; it adverts on demand. */
-export function planCompanion(client, { name, gps, device, selfInfo, profile }) {
+export function planCompanion(client, { name, gps, device, selfInfo, profile, channels = [], rooms = [] }) {
   return [
     ...commonSteps(client, { name, device, maxTxPower: selfInfo.maxTxPower, profile }),
+    ...directorySteps(client, { channels, rooms, maxChannels: device.maxChannels }),
     ...gpsSteps(client, gps, { selfInfo }),
     clockStep(client),
     {

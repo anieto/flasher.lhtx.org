@@ -818,7 +818,7 @@ function renderConfigureCommands(kind, name, gps, regions) {
       `set path.hash.mode ${PROFILE.pathHashMode}`,
       `set flood.advert.interval ${PROFILE.floodAdvertHours}`,
       `set advert.interval ${PROFILE.zeroHopAdvertMinutes}`,
-      gps ? 'set gps 1' : 'set gps 0',
+      ...(gps ? ['gps on', 'gps advert share'] : ['gps off']),
       ...regionCommands(regions),
       'set time <this computer\u2019s clock>',
       'reboot',

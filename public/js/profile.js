@@ -127,6 +127,16 @@ function validateRegions(raw) {
   });
 }
 
+/** Optional `directory`: where the channel and room feed lives. A relative path or an http(s) URL. */
+function validateDirectoryConfig(directory) {
+  if (directory == null) return null;
+  const url = directory?.url;
+  if (typeof url !== 'string' || !/^(https?:\/\/|\/)/.test(url)) {
+    throw new ConfigError(`config.json: directory.url must be a path starting with / or an http(s) URL, got ${JSON.stringify(url)}`);
+  }
+  return { url };
+}
+
 /**
  * Turns raw config.json into the profile the app uses, or throws a message
  * that names the offending field. Pure, so tests can run it without a browser.
@@ -177,6 +187,7 @@ export function validateConfig(raw) {
     zeroHopAdvertMinutes: inRange(required(repeater, 'zeroHopAdvertMinutes', 'repeater.zeroHopAdvertMinutes'), 'repeater.zeroHopAdvertMinutes', FIRMWARE_LIMITS.zeroHopAdvertMinutes, { integer: true }),
     otherRegions,
     regions: validateRegions(raw),
+    directory: validateDirectoryConfig(raw.directory),
   };
 }
 

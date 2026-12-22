@@ -31,11 +31,14 @@ const LHTX = [
   { name: 'lhtx' },
 ];
 
-test('the shipped config.json carries the Liberty Hill hierarchy', () => {
-  const p = validateConfig(RAW);
+test('the shipped MeshTexas config carries no fixed regions (scopes come from the county picker)', () => {
+  assert.deepEqual(validateConfig(RAW).regions, []);
+});
+
+test('the Liberty Hill hierarchy (upstream config) still validates', () => {
+  const p = validateConfig(withRegions(LHTX));
   assert.deepEqual(p.regions.map((r) => ({ name: r.name, parent: r.parent })),
-    LHTX.map((r) => ({ name: r.name, parent: r.parent ?? '' })),
-    'names and parents must match lhtx.org/regions/');
+    LHTX.map((r) => ({ name: r.name, parent: r.parent ?? '' })));
   assert.equal(p.regions.find((r) => r.name === 'lhtx').parent, '',
     'lhtx stands on its own, outside the tree');
 });
@@ -91,7 +94,8 @@ test('regions must be an array of objects', () => {
 
 const { planRepeater, runPlan } = await import('../public/js/configure.js');
 
-const PROFILE = validateConfig(RAW);
+// The plan tests run against the Liberty Hill hierarchy: MeshTexas ships no fixed list.
+const PROFILE = validateConfig(withRegions(LHTX));
 const noop = () => {};
 const device = { firmwareVersion: `v${PROFILE.minFirmwareForPathHash.replace(/^v/, '')}` };
 
