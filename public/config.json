@@ -29,6 +29,10 @@
 
   "regions": [],
 
+  "$regionScopesComment": "Optional. Replaces the fixed regions list with a county picker for repeaters: the data file maps each county to its scope chain (format in public/js/scopes.js). Omit to use regions instead.",
+  "regionScopes": {
+    "url": "/region-scopes/texas.json"
+  },
   "$directoryComment": "Optional. A feed of hashtag channels and room servers to offer on the companion configure step (format in public/js/directory.js). Statewide entries and the chosen region's are ticked; the rest are offered unticked. Omit to hide the step.",
 
   "directory": {

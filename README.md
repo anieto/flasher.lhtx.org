@@ -282,6 +282,11 @@ Standing on other people's work:
 - **[meshcore.js](https://github.com/meshcore-dev/meshcore.js)** and the
   [companion protocol docs](https://docs.meshcore.io/companion_protocol/), used to
   cross-check the binary protocol.
+- **[Comchan's Texas region scopes](https://comchan.net/region-scopes/)** by Roger
+  ([ComchanNet/meshcore-region-scopes](https://github.com/ComchanNet/meshcore-region-scopes)),
+  a draft proposal. `public/region-scopes/texas.json` is its county-to-region map and
+  metro lists, used with permission, and the county picker builds the same commands
+  as its configurator.
 - **[matcha.css](https://github.com/lowlighter/matcha)** by Lecoq Simon (MIT), the base
   styling the Liberty Hill palette is layered over in `public/css/style.css`.
 

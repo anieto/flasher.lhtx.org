@@ -60,6 +60,17 @@ below are third-party or brand assets and are NOT covered by that grant.
    from the same source by scripts/sync-boards.mjs; the commit is recorded
    in it.
 
+7. Texas region scopes
+   -------------------
+       public/region-scopes/texas.json
+
+   The county-to-region map (tools/tx_regions.json) and the scope and metro
+   lists from Comchan's draft Texas region scope proposal and configurator,
+   https://github.com/ComchanNet/meshcore-region-scopes and
+   https://comchan.net/region-scopes/. Used with the author's permission; it
+   is not covered by this project's MIT grant. It is a draft: names may
+   change, so take updates from that repository.
+
 Attribution for work this project is built on, MeshCore itself and the
 config.meshcore.io configurator that inspired it, is in the Credits section
 of README.md. Both are MIT licensed, as is this project.
