@@ -50,6 +50,8 @@ const state = {
   role: '',
   configured: false,
   cap: null,
+  rebooting: false, // the configure run sent its final reboot
+  runningStep: '',  // label of the configure step in progress, for disconnect messages
 };
 
 // --- navigation -----------------------------------------------------------
@@ -748,6 +750,8 @@ async function connectBle() {
 
 function adopt(transport, found) {
   Object.assign(state, {
+    configured: false, // a new connection starts a new run
+    rebooting: false,
     transport,
     kind: found.kind,
     client: found.client,
@@ -768,9 +772,13 @@ function adopt(transport, found) {
 }
 
 function handleDisconnect() {
-  if (state.step === STEP.done) return; // finished; the radio rebooting is expected
+  if (state.step === STEP.done || state.configured) return; // finished; our own hang-up or reboot
+  if (state.rebooting) return;          // the configure run's own final reboot
+  const during = state.step === STEP.configure && state.runningStep;
   state.transport = state.client = null;
-  fail('The radio disconnected. Plug it back in and start again.');
+  fail(during
+    ? `The radio disconnected during "${state.runningStep}". Anything before that step was saved. Plug it back in, reconnect and press Configure again; steps already done are harmless to repeat.`
+    : 'The radio disconnected. Plug it back in and start again.');
   goto(STEP.connect);
 }
 
@@ -944,6 +952,7 @@ function applyCapability(cap) {
 }
 
 function renderProgress(results) {
+  state.runningStep = results.find((r) => r.status === 'running')?.label ?? '';
   $('#progress-list').innerHTML = results
     .map((r) => `
       <li class="is-${r.status}">
@@ -978,7 +987,7 @@ async function apply() {
 
   const steps = state.kind === 'companion'
     ? planCompanion(state.client, { ...inputs, selfInfo: state.selfInfo, profile: PROFILE })
-    : planRepeater(state.client, { ...inputs, profile: PROFILE, regions: $('#regions-enabled').checked });
+    : planRepeater(state.client, { ...inputs, profile: PROFILE, regions: $('#regions-enabled').checked, onReboot: () => { state.rebooting = true; } });
 
   try {
     finish(await runPlan(steps, renderProgress), inputs);
@@ -1005,6 +1014,9 @@ function finish(results, inputs) {
   state.configured = true;
   goto(STEP.done);
   // Release the port so the MeshCore app can connect to the radio next.
+  // goto() renders on the next hashchange, so the step is not "done" yet
+  // when Bluetooth reports this hang-up; silence the handler first.
+  if (state.transport) state.transport.onDisconnect = () => {};
   state.transport?.close().catch(() => {});
 }
 
