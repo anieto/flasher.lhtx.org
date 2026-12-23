@@ -99,3 +99,13 @@ test('README.md is in sync with config.json', () => {
   const { changed } = syncReadme({ check: true });
   assert.equal(changed, false, 'README.md is stale; run `npm run docs`');
 });
+
+test('map is optional, and validated when present', () => {
+  assert.equal(validateConfig(clone((c) => { delete c.map; })).map, null);
+  assert.equal(validateConfig(clone(() => {})).map.zoom, 6);
+  assert.throws(() => validateConfig(clone((c) => { c.map.tiles = 'http://tiles/{z}/{x}/{y}.png'; })), /map\.tiles/);
+  assert.throws(() => validateConfig(clone((c) => { c.map.tiles = 'https://tiles/{z}/{x}.png'; })), /map\.tiles/);
+  assert.throws(() => validateConfig(clone((c) => { c.map.attribution = ''; })), /map\.attribution/);
+  assert.throws(() => validateConfig(clone((c) => { c.map.center = [131, 0]; })), /map\.center/);
+  assert.throws(() => validateConfig(clone((c) => { c.map.bounds = [[36.8, -93.2], [25.5, -107]]; })), /map\.bounds/);
+});

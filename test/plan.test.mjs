@@ -52,6 +52,12 @@ function fakeRepeater({ hasGps = true } = {}) {
       assert.ok(m >= 60 && m <= 240, `zero-hop interval ${m} outside firmware range 60-240`);
       base.log('zerohop', m);
     },
+    async setLocation(lat, lon) {
+      assert.equal(typeof lat, 'string', 'lat goes to the console as text');
+      assert.ok(!/e/i.test(lat + lon), 'no exponent notation; the firmware parses with atof');
+      base.log('latlon', `${lat},${lon}`);
+    },
+    async shareSavedLocation() { base.log('advertloc', 'prefs'); },
     async sendAdvert() { base.log('advert'); },
     async reboot() { base.log('reboot'); },
   });
@@ -164,4 +170,35 @@ test('a failing required step aborts the run', async () => {
     new RegExp(`Apply ${PROFILE.label.replace(/[()\/]/g, '\\$&')} radio settings failed: invalid radio params`),
   );
   assert.ok(!radio.calls.includes('tx:22'), 'stops before later steps');
+});
+
+test('a picked location is saved and shared in adverts, before the clock and reboot', async () => {
+  const radio = fakeRepeater();
+  const results = await runPlan(planRepeater(radio, {
+    name: 'ATX-Hill', gps: false, device, profile: PROFILE, location: { lat: 30.267, lon: -97.743 },
+  }), noop);
+  const i = radio.calls.indexOf('latlon:30.267,-97.743');
+  assert.ok(i > radio.calls.indexOf('gps:0'), 'after GPS is turned off');
+  assert.equal(radio.calls[i + 1], 'advertloc:prefs');
+  assert.deepEqual(radio.calls.slice(-2), ['time', 'reboot']);
+  assert.ok(results.every((r) => r.status === 'done'));
+});
+
+test('with GPS on, a picked location is not sent: the live fix would replace it', async () => {
+  const radio = fakeRepeater();
+  await runPlan(planRepeater(radio, {
+    name: 'ATX-Hill', gps: true, device, profile: PROFILE, location: { lat: 30.267, lon: -97.743 },
+  }), noop);
+  assert.ok(!radio.calls.some((c) => c.startsWith('latlon') || c.startsWith('advertloc')));
+});
+
+test('location step still succeeds when old firmware will not confirm the advert policy', async () => {
+  const radio = fakeRepeater();
+  radio.shareSavedLocation = async () => { throw new Error('Unknown command'); };
+  const results = await runPlan(planRepeater(radio, {
+    name: 'ATX-Hill', gps: false, device, profile: PROFILE, location: { lat: 30.267, lon: -97.743 },
+  }), noop);
+  const r = results.find((x) => x.label === 'Set location');
+  assert.equal(r.status, 'done');
+  assert.match(r.detail, /would not confirm/);
 });

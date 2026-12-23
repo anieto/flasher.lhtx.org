@@ -35,6 +35,13 @@
   },
   "$directoryComment": "Optional. A feed of hashtag channels and room servers to offer on the companion configure step (format in public/js/directory.js). Statewide entries and the chosen region's are ticked; the rest are offered unticked. Omit to hide the step.",
 
+  "map": {
+    "tiles": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    "attribution": "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors",
+    "center": [31.2, -99.3],
+    "zoom": 6,
+    "bounds": [[25.5, -107.0], [36.8, -93.2]]
+  },
   "directory": {
     "url": "/api/directory",
     "browseUrl": "/channels/",
