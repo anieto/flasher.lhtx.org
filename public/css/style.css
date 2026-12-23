@@ -600,6 +600,6 @@ button.danger { background: #c93c37; border-color: #a2302c; color: #fff; }
 button.danger:disabled { opacity: .5; }
 
 /* Other regions, one fold each */
-details.dir-region { border-top: 1px solid var(--lh-muted, #ccc); }
+details.dir-region { border-top: 1px solid var(--lh-muted, #ccc); margin-left: 1.25rem; }
 details.dir-region > summary { cursor: pointer; padding: .5rem 0; }
 .dir-ticked { font-weight: 600; }
