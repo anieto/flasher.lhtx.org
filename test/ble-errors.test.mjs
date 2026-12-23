@@ -3,20 +3,35 @@ import assert from 'node:assert/strict';
 import { BleTransport } from '../public/js/ble.js';
 
 const err = (name, message) => Object.assign(new Error(message), { name });
+const blocked = err('NotFoundError', 'Web Bluetooth API globally disabled.');
+const noAdapter = err('NotFoundError', 'Bluetooth adapter not available.');
+const explain = BleTransport.explainRequestError;
 
 test('closing the picker stays silent', () => {
-  assert.equal(BleTransport.explainRequestError(err('NotFoundError', 'User cancelled the requestDevice() chooser.')), '');
+  assert.equal(explain(err('NotFoundError', 'User cancelled the requestDevice() chooser.')), '');
 });
 
-test('Bluetooth blocked in Chrome is explained, not swallowed', () => {
-  const why = BleTransport.explainRequestError(err('NotFoundError', 'Web Bluetooth API globally disabled.'));
-  assert.match(why, /bluetoothDevices/);
+test('blocked: each browser gets its own settings page', () => {
+  assert.match(explain(blocked, { browser: 'chrome' }), /chrome:\/\/settings\/content\/bluetoothDevices/);
+  assert.match(explain(blocked, { browser: 'edge' }), /^Edge .*edge:\/\/settings\/content\/bluetoothDevices/);
+  assert.match(explain(blocked, { browser: 'opera' }), /^Opera .*opera:\/\/settings/);
+  assert.match(explain(blocked, { browser: 'other' }), /chrome:\/\//, 'other Chromium browsers accept chrome:// addresses');
 });
 
-test('Bluetooth off on the computer is explained', () => {
-  assert.match(BleTransport.explainRequestError(err('NotFoundError', 'Bluetooth adapter not available.')), /Bluetooth is off|Turn Bluetooth on/);
+test('blocked on Brave points to USB or another browser, not a setting', () => {
+  const why = explain(blocked, { browser: 'brave' });
+  assert.match(why, /Brave/);
+  assert.match(why, /USB/);
+  assert.doesNotMatch(why, /:\/\//);
+});
+
+test('adapter off: the steps match the operating system', () => {
+  assert.match(explain(noAdapter, { os: 'desktop', ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' }), /System Settings/);
+  assert.match(explain(noAdapter, { os: 'desktop', ua: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' }), /Windows Settings/);
+  assert.match(explain(noAdapter, { os: 'android', ua: 'Mozilla/5.0 (Linux; Android 14)' }), /phone/);
+  assert.match(explain(noAdapter, { os: 'desktop', ua: 'Mozilla/5.0 (X11; Linux x86_64)' }), /Turn it on/);
 });
 
 test('anything else passes its message through', () => {
-  assert.equal(BleTransport.explainRequestError(err('SecurityError', 'Must be handling a user gesture.')), 'Must be handling a user gesture.');
+  assert.equal(explain(err('SecurityError', 'Must be handling a user gesture.')), 'Must be handling a user gesture.');
 });
