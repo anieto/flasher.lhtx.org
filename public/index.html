@@ -143,7 +143,7 @@
     <dl class="kv" id="review-file"></dl>
 
     <div class="verify" id="verify-box">
-      <p class="muted">Nothing has been downloaded yet. This fetches the file and compares its SHA-256 with the hash GitHub published for it, so you know the bytes are unchanged before any of them reach the radio.</p>
+      <p class="muted" id="download-intro">Nothing has been downloaded yet. This fetches the file and compares its SHA-256 with the hash GitHub published for it, so you know the bytes are unchanged before any of them reach the radio.</p>
       <p class="actions">
         <button id="btn-download" class="primary" type="button">Download and check the file</button>
         <span id="download-status" class="muted"></span>
@@ -194,7 +194,7 @@
     </div>
 
     <details class="card otafix-card" id="otafix-card" hidden>
-      <summary><strong>Optional first step: update the bootloader (OTAFIX)</strong> <span class="badge" id="otafix-level"></span></summary>
+      <summary><span class="summary-text"><strong>Optional first step: update the bootloader (OTAFIX)</strong> <span class="badge" id="otafix-level"></span></span></summary>
       <p>The bootloader is the small built-in program that installs firmware. <a href="https://github.com/oltaco/Adafruit_nRF52_Bootloader_OTAFIX" target="_blank" rel="noopener">OTAFIX</a>, by MeshCore firmware developer <a href="https://github.com/oltaco" target="_blank" rel="noopener">@oltaco</a>, makes updating over Bluetooth from your phone work reliably and recovers on its own if an update fails partway. That matters most once a repeater is up on a roof. <a href="https://blog.meshcore.io/2026/04/06/otafix-bootloader" target="_blank" rel="noopener">More about OTAFIX</a></p>
       <p>It's the same file flasher.meshcore.io offers. The bootloader stays when you install or update MeshCore, so you only do this once. If you're not sure whether this radio already has it, installing it again does no harm.</p>
       <fieldset class="field" id="otafix-variant-field" hidden>
@@ -279,7 +279,12 @@
     </div>
 
     <h2 id="h-configure">Configure your radio</h2>
-    <p>Two questions. Everything else is fixed by the settings <span data-config="network.name" data-config-text>Liberty Hill Mesh</span> runs, listed below.</p>
+    <p>A few choices about this radio. Everything else is set to what <span data-config="network.name" data-config-text>Liberty Hill Mesh</span> runs, listed below.</p>
+
+    <div class="field backup" id="backup-field" hidden>
+      <p><strong>Back up this repeater's identity first.</strong> Its private key is its identity: every other node, app and map knows it by the matching public key. Lasso never changes the key, but with a copy you can restore the same node after a reflash or onto a new board, instead of it showing up as a brand-new node.</p>
+      <p class="actions"><button id="btn-backup-key" type="button">Download identity backup</button> <span id="backup-status" class="muted" role="status"></span></p>
+    </div>
 
     <p class="field">
       <label for="node-name">Node name</label>
@@ -328,11 +333,6 @@
 
     <!-- Filled by directory-ui.js when config.json names a directory feed; companions only. -->
     <fieldset class="field directory" id="directory-field" hidden></fieldset>
-
-    <div class="field backup" id="backup-field" hidden>
-      <p><strong>Back up this repeater's identity first.</strong> Its private key is its identity: every other node, app and map knows it by the matching public key. Lasso never changes the key, but with a copy you can restore the same node after a reflash or onto a new board, instead of it showing up as a brand-new node.</p>
-      <p class="actions"><button id="btn-backup-key" type="button">Download identity backup</button> <span id="backup-status" class="muted" role="status"></span></p>
-    </div>
 
     <!-- County scope picker, when config.json names regionScopes; repeaters only. -->
     <div class="field scopes" id="scope-field" hidden>
