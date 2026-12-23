@@ -57,7 +57,7 @@ function fakeRepeater({ hasGps = true } = {}) {
       assert.ok(!/e/i.test(lat + lon), 'no exponent notation; the firmware parses with atof');
       base.log('latlon', `${lat},${lon}`);
     },
-    async shareSavedLocation() { base.log('advertloc', 'prefs'); },
+    async setAdvertLocation(policy) { base.log('advertloc', policy); },
     async sendAdvert() { base.log('advert'); },
     async reboot() { base.log('reboot'); },
   });
@@ -107,8 +107,8 @@ test('repeater plan adds the advert intervals and reboots, without a doomed pre-
     'name:ATX-Hill', `radio:${freqMHz},${bwKHz},${sf},${cr}`,
     `tx:${PROFILE.txPowerDbm}`, `hash:${PROFILE.pathHashMode}`,
     `flood:${PROFILE.floodAdvertHours}`, `zerohop:${PROFILE.zeroHopAdvertMinutes}`,
-    'gps:0', 'time', 'reboot',
-  ], 'no advert: it would be queued 1.5 s out and discarded by the reboot; no loc policy change when GPS is off');
+    'time', 'reboot',
+  ], 'no advert: it would be queued 1.5 s out and discarded by the reboot; "keep" leaves GPS and location alone');
   assert.ok(results.every((r) => r.status === 'done'));
 });
 
@@ -172,32 +172,53 @@ test('a failing required step aborts the run', async () => {
   assert.ok(!radio.calls.includes('tx:22'), 'stops before later steps');
 });
 
-test('a picked location is saved and shared in adverts, before the clock and reboot', async () => {
-  const radio = fakeRepeater();
-  const results = await runPlan(planRepeater(radio, {
-    name: 'ATX-Hill', gps: false, device, profile: PROFILE, location: { lat: 30.267, lon: -97.743 },
-  }), noop);
+const loc = { lat: 30.267, lon: -97.743 };
+const runMode = async (locationMode, extra = {}) => {
+  const radio = Object.assign(fakeRepeater(), extra);
+  const results = await runPlan(planRepeater(radio, { name: 'ATX-Hill', device, profile: PROFILE, locationMode, location: loc }), noop);
+  return { radio, results };
+};
+
+test('"map" turns GPS off, saves the spot and makes adverts carry it, before the clock and reboot', async () => {
+  const { radio, results } = await runMode('map');
   const i = radio.calls.indexOf('latlon:30.267,-97.743');
-  assert.ok(i > radio.calls.indexOf('gps:0'), 'after GPS is turned off');
+  assert.equal(radio.calls[i - 1], 'gps:0');
   assert.equal(radio.calls[i + 1], 'advertloc:prefs');
   assert.deepEqual(radio.calls.slice(-2), ['time', 'reboot']);
   assert.ok(results.every((r) => r.status === 'done'));
 });
 
-test('with GPS on, a picked location is not sent: the live fix would replace it', async () => {
-  const radio = fakeRepeater();
-  await runPlan(planRepeater(radio, {
-    name: 'ATX-Hill', gps: true, device, profile: PROFILE, location: { lat: 30.267, lon: -97.743 },
-  }), noop);
-  assert.ok(!radio.calls.some((c) => c.startsWith('latlon') || c.startsWith('advertloc')));
+test('"gps" turns the receiver on and shares the live fix; a picked spot is ignored', async () => {
+  const { radio } = await runMode('gps');
+  assert.ok(radio.calls.includes('gps:1'));
+  assert.ok(!radio.calls.some((c) => c.startsWith('latlon')));
+});
+
+test('"none" turns GPS off and stops adverts carrying any position', async () => {
+  const { radio, results } = await runMode('none');
+  assert.ok(radio.calls.includes('gps:0'));
+  assert.ok(radio.calls.includes('advertloc:none'));
+  assert.ok(!radio.calls.some((c) => c.startsWith('latlon')));
+  assert.ok(results.every((r) => r.status === 'done'));
+});
+
+test('"keep" sends nothing about GPS or location', async () => {
+  const { radio } = await runMode('keep');
+  assert.ok(!radio.calls.some((c) => /^(gps|latlon|advertloc|loc)/.test(c)));
+});
+
+test('"map" without a spot refuses to build a plan', () => {
+  assert.throws(() => planRepeater(fakeRepeater(), { name: 'x', device, profile: PROFILE, locationMode: 'map' }), /Pick a spot/);
+});
+
+test('a board without GPS skips the receiver step but still sets the spot', async () => {
+  const { radio, results } = await runMode('map', { setGps: async () => { throw new Error('Set GPS: this board has no GPS receiver'); } });
+  assert.ok(radio.calls.includes('latlon:30.267,-97.743'));
+  assert.equal(results.find((r) => r.label === 'Turn off GPS receiver').status, 'skipped');
 });
 
 test('location step still succeeds when old firmware will not confirm the advert policy', async () => {
-  const radio = fakeRepeater();
-  radio.shareSavedLocation = async () => { throw new Error('Unknown command'); };
-  const results = await runPlan(planRepeater(radio, {
-    name: 'ATX-Hill', gps: false, device, profile: PROFILE, location: { lat: 30.267, lon: -97.743 },
-  }), noop);
+  const { results } = await runMode('map', { setAdvertLocation: async () => { throw new Error('Unknown command'); } });
   const r = results.find((x) => x.label === 'Set location');
   assert.equal(r.status, 'done');
   assert.match(r.detail, /would not confirm/);

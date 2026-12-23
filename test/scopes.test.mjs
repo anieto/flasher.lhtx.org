@@ -99,7 +99,7 @@ test('the repeater plan sends the picked chain, with allowf on old firmware', as
   });
   const profile = validateConfig(JSON.parse(readFileSync(new URL('../public/config.json', import.meta.url))));
   const regions = scopesForCounty(data, fipsOf('Bexar')).carried;
-  const steps = planRepeater(client, { name: 'AUS-Test', gps: false, device: { firmwareVersion: 'v1.14.1' }, profile, regions });
+  const steps = planRepeater(client, { name: 'AUS-Test', device: { firmwareVersion: 'v1.14.1' }, profile, regions });
   const step = steps.find((s) => s.label === 'Set region scope');
   await step.run();
   const sent = calls.filter(([p]) => ['putRegion', 'allowRegionFlood', 'saveRegions'].includes(p)).map((c) => c.join(' ').trim());

@@ -123,7 +123,7 @@ function fakeRepeater({ supported = true, existing = [] } = {}) {
 }
 
 const regionStep = (steps) => steps.find((s) => s.label === 'Set region scope');
-const plan = (radio, opts) => planRepeater(radio, { name: 'n', gps: false, device, profile: PROFILE, ...opts });
+const plan = (radio, opts) => planRepeater(radio, { name: 'n', device, profile: PROFILE, ...opts });
 
 test('the region step is absent unless it is asked for', () => {
   assert.equal(regionStep(plan(fakeRepeater())), undefined,
