@@ -671,3 +671,17 @@ details.dir-region > summary { cursor: pointer; padding: .5rem 0; }
   100% { box-shadow: 0 0 0 0 transparent; }
 }
 @media (prefers-reduced-motion: reduce) { #location-field.is-arriving .location-map { animation: none; } }
+
+.scope-result { margin-top: 12px; padding: 12px 14px; border: 1px solid #b9cde4; border-radius: 10px; background: #f2f7fc; }
+.scope-head { margin: 0; }
+.scope-label { display: block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: #667; }
+.scope-chips { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; padding: 0; }
+.scope-chips code { display: inline-block; padding: 3px 10px; border-radius: 999px; background: #fff; border: 1px solid #ccd; }
+.scope-chips .is-local code { background: #fde6d6; border-color: #f7a46a; color: #a33f08; font-weight: 700; }
+.scope-note { margin: 10px 0 0; font-size: 0.875rem; color: #667; }
+.done-timeline { list-style: none; counter-reset: done; padding: 0; display: grid; gap: 12px; }
+.done-timeline li { counter-increment: done; display: grid; grid-template-columns: 28px 1fr; column-gap: 12px; }
+.done-timeline li::before { content: counter(done); grid-row: span 2; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid #ccd; font-weight: 700; }
+.done-timeline li span { color: #556; }
+.done-hello { margin-top: 20px; padding: 14px 18px; border: 1px solid #ccd; border-radius: 10px; }
+.done-hello h3 { margin-top: 0; }
