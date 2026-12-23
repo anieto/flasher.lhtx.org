@@ -36,7 +36,9 @@
   "$directoryComment": "Optional. A feed of hashtag channels and room servers to offer on the companion configure step (format in public/js/directory.js). Statewide entries and the chosen region's are ticked; the rest are offered unticked. Omit to hide the step.",
 
   "directory": {
-    "url": "/api/directory"
+    "url": "/api/directory",
+    "browseUrl": "/channels/",
+    "suggestUrl": "/channels/suggest/"
   },
 
   "otherRegions": [

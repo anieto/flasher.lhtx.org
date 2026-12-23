@@ -22,12 +22,18 @@ test('the shipped config.json is valid', () => {
   // meshtexas.org/settings recommends these; Lasso must not disagree.
   assert.equal(p.floodAdvertHours, 24);
   assert.equal(p.zeroHopAdvertMinutes, 240);
-  assert.deepEqual(p.directory, { url: '/api/directory' });
+  assert.deepEqual(p.directory, { url: '/api/directory', browseUrl: '/channels/', suggestUrl: '/channels/suggest/' });
 });
 
 test('directory is optional, and its url must be a path or an http(s) URL', () => {
   assert.equal(validateConfig(clone((c) => { delete c.directory; })).directory, null);
   assert.throws(() => validateConfig(clone((c) => { c.directory = { url: 'api/directory' }; })), /directory\.url/);
+});
+
+test('directory browse and suggest links are optional, and checked like the url', () => {
+  assert.deepEqual(validateConfig(clone((c) => { c.directory = { url: '/api/directory' }; })).directory, { url: '/api/directory' });
+  assert.throws(() => validateConfig(clone((c) => { c.directory.browseUrl = 'channels'; })), /directory\.browseUrl/);
+  assert.throws(() => validateConfig(clone((c) => { c.directory.suggestUrl = 'javascript:alert(1)'; })), /directory\.suggestUrl/);
 });
 
 test('the summary is derived from the values, so it cannot drift', () => {
