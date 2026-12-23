@@ -685,3 +685,4 @@ details.dir-region > summary { cursor: pointer; padding: .5rem 0; }
 .done-timeline li span { color: #556; }
 .done-hello { margin-top: 20px; padding: 14px 18px; border: 1px solid #ccd; border-radius: 10px; }
 .done-hello h3 { margin-top: 0; }
+.wipe-intro { padding: 10px 14px; border-radius: 10px; border: 1px solid #f7a46a; background: #fff4ec; }

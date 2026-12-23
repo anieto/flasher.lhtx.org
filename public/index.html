@@ -71,13 +71,14 @@
       </button>
     </div>
     <p class="muted"><strong>Not sure?</strong> If its screen shows MeshCore, or the MeshCore app can pair with it, it already runs MeshCore. Many new radios ship with Meshtastic instead and need the install.</p>
-    <p class="start-wipe">Radio acting up, or not sure what's on it? <button type="button" class="linklike" id="btn-start-wipe">Start over with a clean wipe</button>.</p>
+    <p class="start-wipe">Radio acting up, or not sure what's on it? <button type="button" class="linklike" id="btn-start-wipe">Start over with a clean wipe</button>: Lasso erases it and reinstalls MeshCore.</p>
   </section>
 
   <!-- ================= step 1 : choose board and role ================= -->
   <section class="step" data-step="1" aria-labelledby="h-radio" hidden>
     <h2 id="h-radio">Choose your radio</h2>
-    <p>Pick the board and the job it will do. Already running MeshCore? <button type="button" class="linklike" id="btn-skip-flash">Skip straight to connecting</button>.</p>
+    <p id="radio-intro">Pick the board and the job it will do. Already running MeshCore? <button type="button" class="linklike" id="btn-skip-flash">Skip straight to connecting</button>.</p>
+    <p id="radio-intro-wipe" class="wipe-intro" hidden><strong>Clean wipe.</strong> Lasso erases this radio and reinstalls MeshCore from scratch, then sets it up. To install the right firmware it needs to know which board this is and what it will do, so pick those first.</p>
 
     <div id="catalogue-error" role="alert" hidden></div>
 
