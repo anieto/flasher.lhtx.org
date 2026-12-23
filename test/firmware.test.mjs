@@ -141,3 +141,10 @@ test('no bootloader for ESP32s, unpinned files, or a missing pin list', () => {
   assert.equal(bootloaderOptions(fake, PINNED), null);
   assert.equal(bootloaderOptions(BOARDS.boards.find((x) => x.bootloader), null), null);
 });
+
+test('a live board list without bootloader info falls back to the pinned board map', () => {
+  const b = BOARDS.boards.find((x) => x.bootloader && PINNED.files[x.bootloader.files[0]]);
+  const { bootloader, ...bare } = b;
+  assert.deepEqual(PINNED.boards[b.id], bootloader);
+  assert.equal(bootloaderOptions(bare, PINNED).options[0].name, bootloader.files[0]);
+});

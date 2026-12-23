@@ -180,7 +180,7 @@ function otafixVersion(name) {
  * the person picks. Returns { level, options } or null.
  */
 export function bootloaderOptions(board, pinned) {
-  const offered = board?.type === 'nrf52' ? board.bootloader : null;
+  const offered = board?.type === 'nrf52' ? (board.bootloader ?? pinned?.boards?.[board.id]) : null;
   if (!offered || !pinned?.files) return null;
   const options = offered.files
     .filter((name) => pinned.files[name])

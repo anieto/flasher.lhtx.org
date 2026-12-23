@@ -4,6 +4,135 @@
     "matchedAgainst": "https://flasher.meshcore.io/firmware/",
     "syncedAt": "2026-12-23"
   },
+  "boards": {
+    "elecrow-thinknode-m1": {
+      "level": "recommended",
+      "files": [
+        "thinknode_m1_bootloader-0.9.2-OTAFIX2.2.zip"
+      ]
+    },
+    "elecrow-thinknode-m3": {
+      "level": "available",
+      "files": [
+        "thinknode_m3_bootloader-0.9.2-OTAFIX2.2.zip"
+      ]
+    },
+    "elecrow-thinknode-m6": {
+      "level": "recommended",
+      "files": [
+        "thinknode_m6_bootloader-0.9.2-OTAFIX2.2.zip"
+      ]
+    },
+    "gat-iot-gat562-30s": {
+      "level": "available",
+      "files": [
+        "wiscore_rak4631_board_bootloader-0.9.2-OTAFIX2.2.zip"
+      ]
+    },
+    "gat-iot-gat562-tracker": {
+      "level": "available",
+      "files": [
+        "wiscore_rak4631_board_bootloader-0.9.2-OTAFIX2.2.zip"
+      ]
+    },
+    "heltec-mesh-node-t096": {
+      "level": "recommended",
+      "files": [
+        "heltec_t096_bootloader-0.9.2-OTAFIX2.3.zip"
+      ]
+    },
+    "heltec-mesh-node-t1": {
+      "level": "available",
+      "files": [
+        "heltec_t1_bootloader-0.9.2-OTAFIX2.3.zip"
+      ]
+    },
+    "heltec-t114": {
+      "level": "recommended",
+      "files": [
+        "heltec_t114_bootloader-0.9.2-OTAFIX2.2.zip"
+      ]
+    },
+    "ikoka-nano": {
+      "level": "needed",
+      "files": [
+        "xiao_nrf52840_ble_bootloader-0.9.2-OTAFIX2.2.zip"
+      ]
+    },
+    "ikoka-stick": {
+      "level": "needed",
+      "files": [
+        "xiao_nrf52840_ble_bootloader-0.9.2-OTAFIX2.2.zip"
+      ]
+    },
+    "keepteen-lt1": {
+      "level": "available",
+      "files": [
+        "wiscore_rak4631_board_bootloader-0.9.2-OTAFIX2.2.zip"
+      ]
+    },
+    "lilygo-t-echo": {
+      "level": "recommended",
+      "files": [
+        "lilygo_techo_bootloader-0.9.2-OTAFIX2.2.zip"
+      ]
+    },
+    "promicro-nrf52-faketec": {
+      "level": "recommended",
+      "files": [
+        "promicro_nrf52840_bootloader-0.9.2-OTAFIX2.2.zip"
+      ]
+    },
+    "rak-wisblock-wismesh-rak-4631": {
+      "level": "recommended",
+      "files": [
+        "wiscore_rak4631_board_bootloader-0.9.2-OTAFIX2.2.zip"
+      ]
+    },
+    "rak-wismesh-1w-booster-3401-13302": {
+      "level": "recommended",
+      "files": [
+        "wiscore_rak3401_board_bootloader-0.9.2-OTAFIX2.3.zip"
+      ]
+    },
+    "rak-wismesh-tag": {
+      "level": "recommended",
+      "files": [
+        "wismesh_tag_bootloader-0.9.2-OTAFIX2.2.zip"
+      ]
+    },
+    "seeed-studio-sensecap-solar-node-p1": {
+      "level": "needed",
+      "files": [
+        "sensecap_solar_p1_bootloader-0.9.2-OTAFIX2.2.zip"
+      ]
+    },
+    "seeed-studio-sensecap-t1000-e": {
+      "level": "available",
+      "files": [
+        "t1000_e_bootloader-0.9.2-OTAFIX2.2.zip"
+      ]
+    },
+    "seeed-studio-wio-tracker-l1-eink": {
+      "level": "needed",
+      "files": [
+        "wio_tracker_l1_bootloader-0.9.2-OTAFIX2.2.zip"
+      ]
+    },
+    "seeed-studio-wio-tracker-l1-pro": {
+      "level": "needed",
+      "files": [
+        "wio_tracker_l1_bootloader-0.9.2-OTAFIX2.2.zip"
+      ]
+    },
+    "seeed-studio-xiao-nrf52-wio": {
+      "level": "needed",
+      "files": [
+        "xiao_nrf52840_ble_bootloader-0.9.2-OTAFIX2.2.zip",
+        "xiao_nrf52840_ble_sense_bootloader-0.9.2-OTAFIX2.2.zip"
+      ]
+    }
+  },
   "files": {
     "heltec_t096_bootloader-0.9.2-OTAFIX2.3.zip": {
       "tag": "0.9.2-OTAFIX2.3-BP1.4",

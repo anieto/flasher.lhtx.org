@@ -76,14 +76,20 @@ export async function syncBootloaders({ check = false } = {}) {
   }
 
   const current = (() => { try { return JSON.parse(readFileSync(OUT, 'utf8')); } catch { return null; } })();
+  const boardMap = Object.fromEntries(boards.filter((b) => b.bootloader).map((b) => [b.id, b.bootloader]));
   const same = current && JSON.stringify(current.files) === JSON.stringify(files)
-    && JSON.stringify(current.unmatched) === JSON.stringify(unmatched);
+    && JSON.stringify(current.unmatched) === JSON.stringify(unmatched)
+    && JSON.stringify(current.boards) === JSON.stringify(boardMap);
   const next = {
     source: {
       repo: BOOTLOADER_REPO,
       matchedAgainst: FLASHER_FILES,
       syncedAt: same ? current.source.syncedAt : new Date().toISOString().slice(0, 10),
     },
+    // Which board uses which file, as the board list had it when this was
+    // written. The page prefers the live board list's copy; this one covers
+    // a live list from a server that predates the bootloader field.
+    boards: boardMap,
     files,
     unmatched,
   };
