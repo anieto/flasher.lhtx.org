@@ -169,3 +169,9 @@ test('reads the current name and board, and copes when either is missing', async
   assert.equal(await silent.getName(), '');
   assert.equal(await silent.getBoard(), '');
 });
+
+test('reads the public key for checking a wipe', async () => {
+  const hex = 'AB'.repeat(32);
+  assert.equal(await new RepeaterClient(fakePort({ 'get public.key': `> ${hex}` })).getPublicKey(), hex.toLowerCase());
+  assert.equal(await new RepeaterClient(fakePort({ 'get public.key': '> nope' })).getPublicKey(), '');
+});
