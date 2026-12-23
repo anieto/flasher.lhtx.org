@@ -603,3 +603,14 @@ button.danger:disabled { opacity: .5; }
 details.dir-region { border-top: 1px solid var(--lh-muted, #ccc); margin-left: 1.25rem; }
 details.dir-region > summary { cursor: pointer; padding: .5rem 0; }
 .dir-ticked { font-weight: 600; }
+
+/* "Prefer the official flasher" starts folded: it's the fallback, not the main path. */
+.official-card > summary {
+  cursor: pointer;
+  font-weight: 700;
+  list-style: none;
+}
+.official-card > summary::-webkit-details-marker { display: none; }
+.official-card > summary::after { content: " \25B8"; color: var(--text-muted, #667); }
+.official-card[open] > summary::after { content: " \25BE"; }
+.official-card[open] > summary { margin-bottom: 12px; }
