@@ -18,11 +18,11 @@ test('blocked: each browser gets its own settings page', () => {
   assert.match(explain(blocked, { browser: 'other' }), /chrome:\/\//, 'other Chromium browsers accept chrome:// addresses');
 });
 
-test('blocked on Brave points to USB or another browser, not a setting', () => {
+test('blocked on Brave points to its flag, with USB as the fallback', () => {
   const why = explain(blocked, { browser: 'brave' });
-  assert.match(why, /Brave/);
+  assert.match(why, /brave:\/\/flags/);
+  assert.match(why, /Web Bluetooth API/);
   assert.match(why, /USB/);
-  assert.doesNotMatch(why, /:\/\//);
 });
 
 test('adapter off: the steps match the operating system', () => {
