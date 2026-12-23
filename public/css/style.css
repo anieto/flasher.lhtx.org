@@ -659,3 +659,6 @@ details.dir-region > summary { cursor: pointer; padding: .5rem 0; }
   }
 }
 @media (prefers-reduced-motion: reduce) { .is-next { animation: none; } }
+
+.badge[data-level="recommended"] { background: #fde6d6; color: #a33f08; border: 1px solid #f7a46a; }
+.badge[data-level="needed"] { background: #f77520; color: #1b1004; border: 1px solid #f77520; }
