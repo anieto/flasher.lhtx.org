@@ -159,3 +159,13 @@ test('the plan changes the password only when one is given, and never reports it
   const detail = await step.run();
   assert.ok(!detail.includes('Zq9-secret'));
 });
+
+test('reads the current name and board, and copes when either is missing', async () => {
+  const port = fakePort({ 'get name': '> AUS-Zilker RPT', board: 'Heltec T096' });
+  const c = new RepeaterClient(port);
+  assert.equal(await c.getName(), 'AUS-Zilker RPT');
+  assert.equal(await c.getBoard(), 'Heltec T096');
+  const silent = new RepeaterClient(fakePort({}));
+  assert.equal(await silent.getName(), '');
+  assert.equal(await silent.getBoard(), '');
+});
