@@ -628,3 +628,12 @@ details.dir-region > summary { cursor: pointer; padding: .5rem 0; }
 .location-row input { flex: 1 1 220px; max-width: 320px; }
 .location-privacy strong { font-weight: 700; }
 .location-warning { color: #9a5b00; }
+
+.otafix-card { margin: 16px 0; }
+.otafix-card > summary { cursor: pointer; list-style: none; }
+.otafix-card > summary::-webkit-details-marker { display: none; }
+.otafix-card > summary::after { content: " \25B8"; color: var(--text-muted, #667); }
+.otafix-card[open] > summary::after { content: " \25BE"; }
+.otafix-card[open] > summary { margin-bottom: 12px; }
+.otafix-card .otafix-warning { font-style: italic; }
+.otafix-card progress { width: 100%; }

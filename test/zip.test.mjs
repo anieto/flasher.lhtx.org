@@ -80,3 +80,43 @@ test('refuses non-zip input and unsupported methods', async () => {
   bad[centralAt + 10] = 99;
   await assert.rejects(() => readZip(bad), /method 99/);
 });
+
+// --- DFU packages: application and OTAFIX (SoftDevice + bootloader) ---
+
+import { readDfuPackage, DfuMode } from '../public/vendor/dfu.js';
+
+const json = (o) => new TextEncoder().encode(JSON.stringify(o));
+
+test('an OTAFIX package reads as one SoftDevice+bootloader image with its split sizes', async () => {
+  const bin = new Uint8Array(300).fill(7);
+  const zip = makeZip([
+    { name: 'manifest.json', data: json({ manifest: { dfu_version: 0.5, softdevice_bootloader: { bin_file: 'sd_bl.bin', dat_file: 'sd_bl.dat', sd_size: 200, bl_size: 100 } } }) },
+    { name: 'sd_bl.bin', data: bin, deflate: true },
+    { name: 'sd_bl.dat', data: new Uint8Array(14) },
+  ]);
+  const images = await readDfuPackage(zip);
+  assert.equal(images.length, 1);
+  assert.equal(images[0].mode, DfuMode.SD_BL);
+  assert.deepEqual(images[0].sizes, { softdevice: 200, bootloader: 100, application: 0 });
+  assert.equal(images[0].firmware.length, 300);
+});
+
+test('an OTAFIX package whose sizes do not add up is refused', async () => {
+  const zip = makeZip([
+    { name: 'manifest.json', data: json({ manifest: { softdevice_bootloader: { bin_file: 'a.bin', dat_file: 'a.dat', sd_size: 200, bl_size: 50 } } }) },
+    { name: 'a.bin', data: new Uint8Array(300) },
+    { name: 'a.dat', data: new Uint8Array(14) },
+  ]);
+  await assert.rejects(readDfuPackage(zip), /size does not match/);
+});
+
+test('a MeshCore application package still reads as one application image', async () => {
+  const zip = makeZip([
+    { name: 'manifest.json', data: json({ manifest: { application: { bin_file: 'app.bin', dat_file: 'app.dat' } } }) },
+    { name: 'app.bin', data: new Uint8Array(1000) },
+    { name: 'app.dat', data: new Uint8Array(14) },
+  ]);
+  const [img] = await readDfuPackage(zip);
+  assert.equal(img.mode, DfuMode.APPLICATION);
+  assert.deepEqual(img.sizes, { softdevice: 0, bootloader: 0, application: 1000 });
+});

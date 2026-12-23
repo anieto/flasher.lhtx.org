@@ -10,7 +10,8 @@
     "test": "node --test test/*.test.mjs",
     "docs": "node scripts/sync-readme.mjs",
     "boards": "node scripts/sync-boards.mjs",
-    "boards:latest": "node scripts/sync-boards.mjs --latest"
+    "boards:latest": "node scripts/sync-boards.mjs --latest",
+    "bootloaders": "node scripts/sync-bootloaders.mjs"
   },
   "devDependencies": {
     "wrangler": "^4"

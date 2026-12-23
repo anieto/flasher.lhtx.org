@@ -183,3 +183,17 @@ test('an asset the upstream cannot serve is reported with the URL that failed', 
   assert.match(body.error, /HTTP 503/);
   assert.match(body.upstream, /^https:\/\/github\.com\//);
 });
+
+test('the bootloader relay fetches only from oltaco\'s OTAFIX releases', async () => {
+  const h = harness({ upstream: () => new Response(new Uint8Array([9]), { headers: { 'content-length': '1' } }) });
+  const ok = await h.run('/api/bootloader/0.9.2-OTAFIX2.3-BP1.4/wiscore_rak3401_bootloader-0.9.2-OTAFIX2.3-BP1.4_s140_6.1.1.zip');
+  assert.equal(ok.status, 200);
+  assert.equal(h.calls[0].url, 'https://github.com/oltaco/Adafruit_nRF52_Bootloader_OTAFIX/releases/download/0.9.2-OTAFIX2.3-BP1.4/wiscore_rak3401_bootloader-0.9.2-OTAFIX2.3-BP1.4_s140_6.1.1.zip');
+  for (const bad of [
+    '/api/bootloader/repeater-v1.17.1/wiscore_rak3401_bootloader-0.9.2.zip', // a MeshCore tag
+    '/api/bootloader/0.9.2-OTAFIX2.3-BP1.4/RAK_4631_repeater-v1.17.1.zip',    // not a bootloader
+    '/api/bootloader/0.9.2-OTAFIX2.3-BP1.4/update-x_bootloader-0.9.2.uf2',     // not a DFU zip
+    '/api/bootloader/0.9.2-OTAFIX2.3-BP1.4/..%2Fx_bootloader-1.zip',
+  ]) assert.equal((await h.run(bad)).status, 404, bad);
+  assert.equal(h.calls.length, 1);
+});

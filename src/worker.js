@@ -12,11 +12,13 @@
  * get rate-limited by, GitHub. A failed refresh keeps the previous copy.
  * If the store is empty (first deploy) a request fetches on demand.
  *
- *   GET /api/firmware/<tag>/<asset>   one release asset, bytes untouched
+ *   GET /api/firmware/<tag>/<asset>     one release asset, bytes untouched
+ *   GET /api/bootloader/<tag>/<asset>   one OTAFIX bootloader package, likewise
  *
- * exists because github.com sends no CORS headers on downloads, so a
- * browser cannot fetch firmware from it directly. It is restricted to
- * meshcore-dev/MeshCore and edge-cached. Every route echoes its upstream in
+ * exist because github.com sends no CORS headers on downloads, so a
+ * browser cannot fetch firmware from it directly. They are restricted to
+ * meshcore-dev/MeshCore and oltaco/Adafruit_nRF52_Bootloader_OTAFIX, and
+ * edge-cached. Every route echoes its upstream in
  * X-Upstream-URL so the page can show exactly where the data came from, and
  * the page verifies the SHA-256 of what it receives against the digest
  * GitHub publishes, so a misbehaving relay (this one included) cannot go
@@ -25,7 +27,7 @@
  * Everything else is served from ./public by the assets binding.
  */
 
-import { RELEASES_API, routeApi, summarizeReleases, upstreamAssetUrl } from './releases.js';
+import { RELEASES_API, routeApi, summarizeReleases, upstreamAssetUrl, bootloaderAssetUrl } from './releases.js';
 import { FLASHER_CONFIG_URL, reduceFlasherConfig } from './boards.js';
 
 const FIRMWARE_TTL = 86400 * 7;      // a tagged asset never changes
@@ -63,8 +65,8 @@ export default {
       return problem(405, 'Only GET is supported here.');
     }
     if (route.kind in LISTS) return serveList(route.kind, env, ctx);
-    if (route.kind === 'firmware') return withEdgeCache(request, ctx, () => fetchFirmware(route));
-    return problem(404, 'Not a firmware route. Only MeshCore release assets are served.');
+    if (route.kind === 'firmware' || route.kind === 'bootloader') return withEdgeCache(request, ctx, () => fetchFirmware(route));
+    return problem(404, 'Not a firmware route. Only MeshCore release assets and OTAFIX bootloaders are served.');
   },
 };
 
@@ -173,8 +175,8 @@ async function withEdgeCache(request, ctx, produce) {
   return response;
 }
 
-async function fetchFirmware({ tag, asset }) {
-  const source = upstreamAssetUrl(tag, asset);
+async function fetchFirmware({ kind, tag, asset }) {
+  const source = kind === 'bootloader' ? bootloaderAssetUrl(tag, asset) : upstreamAssetUrl(tag, asset);
   const upstream = await fetch(source, { redirect: 'follow', headers: { 'user-agent': USER_AGENT } });
   if (!upstream.ok) {
     return problem(upstream.status === 404 ? 404 : 502,

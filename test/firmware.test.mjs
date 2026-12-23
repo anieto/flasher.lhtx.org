@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import {
-  pickAsset, releasesForRole, verifyDigest, sha256Hex, formatBytes, ESP32_APP_OFFSET,
+  pickAsset, releasesForRole, verifyDigest, sha256Hex, formatBytes, ESP32_APP_OFFSET, bootloaderOptions,
 } from '../public/js/firmware.js';
 
 const BOARDS = JSON.parse(readFileSync(new URL('../public/boards.json', import.meta.url), 'utf8'));
@@ -86,4 +86,58 @@ test('formatBytes', () => {
   assert.equal(formatBytes(512), '512 B');
   assert.equal(formatBytes(470343), '459 KB');
   assert.equal(formatBytes(1337376), '1.28 MB');
+});
+
+// --- OTAFIX bootloader ---
+
+const PINNED = JSON.parse(readFileSync(new URL('../public/bootloaders.json', import.meta.url), 'utf8'));
+
+test('bootloaders.json pins every file to an oltaco GitHub asset and its SHA-256', () => {
+  assert.equal(PINNED.source.repo, 'oltaco/Adafruit_nRF52_Bootloader_OTAFIX');
+  assert.ok(Object.keys(PINNED.files).length >= 10);
+  for (const [name, pin] of Object.entries(PINNED.files)) {
+    assert.match(name, /_bootloader-.*OTAFIX.*\.zip$/, name);
+    assert.match(pin.sha256, /^[0-9a-f]{64}$/, name);
+    assert.equal(pin.upstream, `https://github.com/oltaco/Adafruit_nRF52_Bootloader_OTAFIX/releases/download/${pin.tag}/${pin.asset}`);
+    assert.ok(pin.size > 10000 && pin.size < 1024 * 1024, name);
+  }
+});
+
+test('every OTAFIX file the board list offers is pinned or listed as unmatched', () => {
+  const offered = new Set(BOARDS.boards.flatMap((b) => b.bootloader?.files ?? []));
+  assert.ok(offered.size > 0);
+  for (const name of offered) assert.ok(PINNED.files[name] || PINNED.unmatched.includes(name), name);
+});
+
+test('only nRF52 boards carry a bootloader, with a level the page knows', () => {
+  for (const b of BOARDS.boards.filter((x) => x.bootloader)) {
+    assert.equal(b.type, 'nrf52', b.name);
+    assert.ok(['needed', 'recommended', 'available'].includes(b.bootloader.level), b.name);
+  }
+});
+
+test('bootloaderOptions offers the pinned package through the relay', () => {
+  const b = BOARDS.boards.find((x) => x.bootloader?.files.length === 1 && PINNED.files[x.bootloader.files[0]]);
+  const { level, options } = bootloaderOptions(b, PINNED);
+  assert.equal(level, b.bootloader.level);
+  assert.equal(options.length, 1);
+  const pin = PINNED.files[options[0].name];
+  assert.equal(options[0].sha256, pin.sha256);
+  assert.equal(options[0].proxy, `/api/bootloader/${encodeURIComponent(pin.tag)}/${encodeURIComponent(pin.asset)}`);
+  assert.match(options[0].version, /^OTAFIX\d/);
+});
+
+test('a board with two builds offers both, so the person picks', () => {
+  const b = BOARDS.boards.find((x) => (x.bootloader?.files ?? []).filter((f) => PINNED.files[f]).length > 1);
+  assert.ok(b, 'the XIAO has standard and Sense builds');
+  const { options } = bootloaderOptions(b, PINNED);
+  assert.ok(options.some((o) => /sense/.test(o.variant)) && options.some((o) => !/sense/.test(o.variant)));
+});
+
+test('no bootloader for ESP32s, unpinned files, or a missing pin list', () => {
+  const esp = BOARDS.boards.find((x) => x.type === 'esp32');
+  assert.equal(bootloaderOptions(esp, PINNED), null);
+  const fake = { type: 'nrf52', bootloader: { level: 'needed', files: ['not-pinned_bootloader-1.zip'] } };
+  assert.equal(bootloaderOptions(fake, PINNED), null);
+  assert.equal(bootloaderOptions(BOARDS.boards.find((x) => x.bootloader), null), null);
 });
