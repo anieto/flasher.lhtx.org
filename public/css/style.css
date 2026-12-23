@@ -637,3 +637,15 @@ details.dir-region > summary { cursor: pointer; padding: .5rem 0; }
 .otafix-card[open] > summary { margin-bottom: 12px; }
 .otafix-card .otafix-warning { font-style: italic; }
 .otafix-card progress { width: 100%; }
+
+/* The button to press next: an orange ring that moves as the step goes on. */
+.is-next:not(:disabled) {
+  outline: 2px solid #f77520;
+  outline-offset: 3px;
+  animation: lasso-next-in 900ms ease-out 1;
+}
+@keyframes lasso-next-in {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, #f77520 50%, transparent); }
+  100% { box-shadow: 0 0 0 12px transparent; }
+}
+@media (prefers-reduced-motion: reduce) { .is-next { animation: none; } }
