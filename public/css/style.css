@@ -638,14 +638,24 @@ details.dir-region > summary { cursor: pointer; padding: .5rem 0; }
 .otafix-card .otafix-warning { font-style: italic; }
 .otafix-card progress { width: 100%; }
 
-/* The button to press next: an orange ring that moves as the step goes on. */
+/* The button to press next: a soft orange glow that slowly breathes and
+   moves as the step goes on. Static for people who turn motion off. */
 .is-next:not(:disabled) {
-  outline: 2px solid #f77520;
-  outline-offset: 3px;
-  animation: lasso-next-in 900ms ease-out 1;
+  box-shadow:
+    0 0 0 1.5px color-mix(in srgb, #f77520 85%, transparent),
+    0 0 10px 2px color-mix(in srgb, #f77520 35%, transparent);
+  animation: lasso-next-glow 2.4s ease-in-out infinite alternate;
 }
-@keyframes lasso-next-in {
-  0% { box-shadow: 0 0 0 0 color-mix(in srgb, #f77520 50%, transparent); }
-  100% { box-shadow: 0 0 0 12px transparent; }
+@keyframes lasso-next-glow {
+  from {
+    box-shadow:
+      0 0 0 1.5px color-mix(in srgb, #f77520 70%, transparent),
+      0 0 6px 1px color-mix(in srgb, #f77520 22%, transparent);
+  }
+  to {
+    box-shadow:
+      0 0 0 1.5px color-mix(in srgb, #f77520 95%, transparent),
+      0 0 16px 4px color-mix(in srgb, #f77520 42%, transparent);
+  }
 }
 @media (prefers-reduced-motion: reduce) { .is-next { animation: none; } }
