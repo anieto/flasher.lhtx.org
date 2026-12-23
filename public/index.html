@@ -71,6 +71,7 @@
       </button>
     </div>
     <p class="muted"><strong>Not sure?</strong> If its screen shows MeshCore, or the MeshCore app can pair with it, it already runs MeshCore. Many new radios ship with Meshtastic instead and need the install.</p>
+    <p class="start-wipe">Radio acting up, or not sure what's on it? <button type="button" class="linklike" id="btn-start-wipe">Start over with a clean wipe</button>.</p>
   </section>
 
   <!-- ================= step 1 : choose board and role ================= -->
@@ -107,6 +108,7 @@
       <label class="role-option"><input type="radio" name="install" value="update"> <span><strong>Update</strong> <small>Replaces only the app. Keeps the radio's identity, contacts and settings.</small></span></label>
     </fieldset>
     <p class="hint" id="install-nrf-note" hidden>nRF52 boards are updated through their bootloader, which rewrites only the app. Identity and contacts are kept either way.</p>
+    <p class="hint wipe-note" id="wipe-note" hidden></p>
 
     <p class="field">
       <label for="version">Firmware version</label>
@@ -115,7 +117,7 @@
     </p>
 
     <p class="actions">
-      <button id="btn-review" class="primary" type="button">Review the firmware</button>
+      <button id="btn-review" class="primary" type="button">Next: get the firmware</button>
     </p>
 
     <aside class="card" id="official-card">
@@ -233,6 +235,8 @@
       <button id="btn-ble" class="connect-button" type="button">Connect over Bluetooth <small>Companion Bluetooth firmware</small></button>
     </p>
 
+    <p class="notice" id="connect-after-reset" role="status" hidden><strong>Wiped.</strong> The radio is restarting. Give it about 10 seconds, then connect it again to apply the settings.</p>
+
     <p id="connect-busy" class="busy" role="status" hidden><span class="spinner" aria-hidden="true"></span> <span id="connect-busy-text"></span></p>
     <div id="connect-error" role="alert" hidden></div>
 
@@ -303,6 +307,7 @@
       <ul id="region-others" class="regions"></ul>
     </details>
 
+    <p class="muted" id="apply-wait-note" hidden>Wipe the radio first (above), then reconnect it to apply the settings.</p>
     <p class="actions">
       <button id="btn-apply" class="primary big" type="button">Configure this radio</button>
     </p>
@@ -312,6 +317,21 @@
     <p class="actions">
       <button id="progress-retry" type="button" hidden>Try again</button>
     </p>
+
+    <span id="reset-home" hidden></span>
+    <details class="field reset" id="reset-field" hidden>
+      <summary>Start over: factory reset</summary>
+      <p class="reset-pending" id="reset-pending-note" hidden><strong>Clean wipe first.</strong> You chose to start over, so wipe this radio before applying any settings.</p>
+      <p>This wipes everything stored on the radio and restarts it. It loses:</p>
+      <ul id="reset-losses"></ul>
+      <p class="hint" id="reset-backup-hint" hidden>Want to keep this repeater's identity? Download the identity backup above before wiping.</p>
+      <p class="field">
+        <label for="reset-confirm">Type RESET to confirm</label>
+        <input id="reset-confirm" type="text" autocomplete="off" spellcheck="false" placeholder="RESET">
+      </p>
+      <p class="actions"><button id="btn-reset" class="danger" type="button" disabled>Wipe this radio</button> <span id="reset-status" class="muted" role="status"></span></p>
+      <div id="reset-error" role="alert" hidden></div>
+    </details>
   </section>
 
   <!-- ================= step 6 : done ================= -->

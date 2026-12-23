@@ -588,3 +588,13 @@ progress {
 .start-choice strong { display: block; font-size: 1.1rem; }
 .start-choice small { display: block; margin-top: .25rem; opacity: .8; }
 .connect-button small { display: block; font-size: .8rem; font-weight: 400; opacity: .85; }
+
+/* Start over: clean-wipe link and the factory-reset panel */
+.start-wipe { margin: .6rem 0 0; font-size: .95rem; opacity: .85; }
+.wipe-note { font-weight: 600; }
+.notice { padding: .6rem .9rem; border: 1px solid var(--lh-muted, #ccc); border-radius: 6px; }
+details.reset { border: 1px solid var(--lh-muted, #ccc); border-radius: 6px; padding: 0 1rem; }
+details.reset[open] { padding-bottom: 1rem; border-color: #c93c37; }
+details.reset > summary { cursor: pointer; padding: .75rem 0; font-weight: 600; }
+button.danger { background: #c93c37; border-color: #a2302c; color: #fff; }
+button.danger:disabled { opacity: .5; }
