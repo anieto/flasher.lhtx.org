@@ -77,8 +77,9 @@ test('addContact writes a room by key with no route and no advert time', async (
   const t = mockTransport([OK]);
   await new CompanionClient(t).addContact({ publicKey: KEY, name: 'SA Mesh RS' });
   const f = t.sent[0];
-  // MyMesh::updateContactFromFrame: code, pub_key[32], type, flags, out_path_len, out_path[64], name[32], last_advert u32
-  assert.equal(f.length, 1 + 32 + 1 + 1 + 1 + 64 + 32 + 4);
+  // MyMesh::updateContactFromFrame: code, pub_key[32], type, flags, out_path_len, out_path[64], name[32], last_advert u32,
+  // then the optional lat, lon and lastmod (u32 each), sent so lastmod is this computer's time
+  assert.equal(f.length, 1 + 32 + 1 + 1 + 1 + 64 + 32 + 4 + 12);
   assert.equal(f[0], 9, 'CMD_ADD_UPDATE_CONTACT');
   assert.equal(Buffer.from(f.subarray(1, 33)).toString('hex'), KEY);
   assert.equal(f[33], 3, 'ADV_TYPE_ROOM');
@@ -194,4 +195,27 @@ test('getPrivateKey reads the 128-hex identity from "get prv.key"', async () => 
   const key = await new RepeaterClient(port).getPrivateKey();
   assert.equal(key, 'ab'.repeat(64));
   assert.deepEqual(sentLines, ['get prv.key']);
+});
+
+test('a room is stamped with this computer\'s time, so the app syncs it', async () => {
+  const { CompanionClient, CMD } = await import('../public/js/companion.js');
+  const sent = [];
+  const client = new CompanionClient({
+    async sendPayload(b) { sent.push([...b]); this.f = Uint8Array.from([0]); },
+    takeFrame() { const f = this.f; this.f = null; return f ?? null; },
+    clearFrames() { this.f = null; },
+  });
+  await client.addContact({ publicKey: 'ab'.repeat(32), name: 'SA Mesh RS', now: 1800000000 });
+  const frame = Uint8Array.from(sent[0]);
+  assert.equal(frame[0], CMD.ADD_UPDATE_CONTACT);
+  assert.equal(frame.length, 1 + 32 + 3 + 64 + 32 + 4 + 12);
+  assert.equal(new DataView(frame.buffer).getUint32(frame.length - 4, true), 1800000000);
+});
+
+test('the companion plan syncs the clock before adding rooms', async () => {
+  const steps = planCompanion({}, {
+    name: 'x', gps: false, device: {}, selfInfo: {}, profile: { radio: {}, txPower: 22, pathHashMode: 1 },
+    rooms: [{ name: 'R', publicKey: 'ab'.repeat(32) }],
+  }).map((s) => s.label);
+  assert.ok(steps.indexOf('Sync clock') < steps.findIndex((l) => /room/.test(l)), steps.join(' | '));
 });

@@ -85,8 +85,9 @@ test('companion plan writes every recommended setting', async () => {
   assert.deepEqual(radio.calls, [
     'name:ATX-1', `radio:${freqMHz},${bwKHz},${sf},${cr}`,
     `tx:${PROFILE.txPowerDbm}`, `hash:${PROFILE.pathHashMode}`,
+    'time', // before any contacts, which are stamped with the radio's clock
     'gps:1', 'loc:1', // receiver on, then ADVERT_LOC_SHARE, both needed for the map
-    'time', 'advert',
+    'advert',
   ]);
   assert.ok(results.every((r) => r.status === 'done'), 'no step failed or was skipped');
 });
