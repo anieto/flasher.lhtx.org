@@ -139,7 +139,7 @@ const OBS_RELEASE = {
   prerelease: true,
   published_at: '2026-06-09T01:51:38Z',
   body: 'notes',
-  assets: OBS_NAMES.map((name) => ({ name, size: 1500000, digest: `sha256:${'b'.repeat(64)}` })),
+  assets: OBS_NAMES.map((name) => ({ name, size: 1500000, digest: `sha256:${'b'.repeat(64)}`, updated_at: name.includes('1.19.0.3') ? '2026-12-22T10:00:00Z' : '2026-12-07T10:00:00Z' })),
 };
 
 test('the observer source lists one entry per version in its single tag, newest first', () => {
@@ -147,6 +147,8 @@ test('the observer source lists one entry per version in its single tag, newest 
   const list = summarizeSourceReleases(obs, [OBS_RELEASE, { ...OBS_RELEASE, tag_name: 'observer-mqtt-beta-latest' }]);
   assert.deepEqual(list.map((r) => r.id), ['observer-mqtt-latest@v1.19.0.3', 'observer-mqtt-latest@v1.19.0.2']);
   assert.equal(list[0].baseVersion, 'v1.19.0');
+  assert.equal(list[0].publishedAt, '2026-12-22T10:00:00Z', 'the files date a version, not the old tag');
+  assert.equal(list[1].publishedAt, '2026-12-07T10:00:00Z');
   assert.ok(!isValidSourceAsset(obs, 'Heltec_v3_companion_observer_web-v1.19.0-alpha-2301d2e61-merged.bin'));
 });
 
