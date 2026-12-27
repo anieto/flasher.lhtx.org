@@ -109,3 +109,15 @@ test('map is optional, and validated when present', () => {
   assert.throws(() => validateConfig(clone((c) => { c.map.center = [131, 0]; })), /map\.center/);
   assert.throws(() => validateConfig(clone((c) => { c.map.bounds = [[36.8, -93.2], [25.5, -107]]; })), /map\.bounds/);
 });
+
+test('observer is optional; preset, region codes and guide are checked', () => {
+  assert.equal(validateConfig(clone((c) => { delete c.observer; })).observer, null);
+  const ok = validateConfig(clone((c) => {
+    c.observer = { preset: 'meshtexas', guide: 'https://meshtexas.org/connect/', regions: [{ code: 'AUS', name: 'Austin' }, { code: 'HOU', name: 'Houston' }] };
+  })).observer;
+  assert.deepEqual(ok, { preset: 'meshtexas', guide: 'https://meshtexas.org/connect/', regions: [{ code: 'AUS', name: 'Austin' }, { code: 'HOU', name: 'Houston' }] });
+  assert.throws(() => validateConfig(clone((c) => { c.observer = { preset: 'Mesh Texas', regions: [{ code: 'AUS', name: 'Austin' }] }; })), /observer\.preset/);
+  assert.throws(() => validateConfig(clone((c) => { c.observer = { preset: 'meshtexas', regions: [{ code: 'aus', name: 'Austin' }] }; })), /observer\.regions\[0\]\.code/);
+  assert.throws(() => validateConfig(clone((c) => { c.observer = { preset: 'meshtexas', regions: [] }; })), /non-empty/);
+  assert.throws(() => validateConfig(clone((c) => { c.observer = { preset: 'meshtexas', regions: [{ code: 'AUS', name: 'A' }, { code: 'AUS', name: 'B' }] }; })), /repeats AUS/);
+});
