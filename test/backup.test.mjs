@@ -92,7 +92,7 @@ test('the backup-only path: connect then back up, never the setup steps', () => 
   assert.equal(nearestReachable({ path: 'backup' }, STEP.backup), STEP.connect, 'a reload without a radio goes to connect');
 });
 
-import { parseBackup, restoreProblem, kindLabel } from '../public/js/backup.js';
+import { parseBackup, restoreProblem, sameIdentity, kindLabel } from '../public/js/backup.js';
 
 test('a room server backup says "Room server", not the firmware\'s room_server', () => {
   assert.match(backupText({ kind: 'repeater', role: 'room_server', privateKey: KEY, date: DATE }), /Type: {8}Room server/);
@@ -102,11 +102,11 @@ test('a room server backup says "Room server", not the firmware\'s room_server',
 
 test('parseBackup reads this format back, and the older repeater-only file', () => {
   const text = backupText({ kind: 'companion', name: 'UsefulTowel Desk', privateKey: KEY, publicKey: 'cd'.repeat(32), date: DATE });
-  assert.deepEqual(parseBackup(text), { privateKey: KEY, publicKey: 'cd'.repeat(32), kind: 'companion', role: '', name: 'UsefulTowel Desk' });
+  assert.deepEqual(parseBackup(text), { privateKey: KEY, publicKey: 'cd'.repeat(32), kind: 'companion', role: '', name: 'UsefulTowel Desk', settings: {} });
   const room = parseBackup(backupText({ kind: 'repeater', role: 'room_server', privateKey: KEY, date: DATE }));
   assert.equal(room.kind, 'repeater'); assert.equal(room.role, 'room_server'); assert.equal(room.name, '');
   const old = ['MeshCore repeater identity backup', 'Node: AUS-Hill', '', 'To restore, in the serial console:', `set prv.key ${KEY.toUpperCase()}`, 'reboot'].join('\n');
-  assert.deepEqual(parseBackup(old), { privateKey: KEY, publicKey: '', kind: 'repeater', role: 'repeater', name: 'AUS-Hill' });
+  assert.deepEqual(parseBackup(old), { privateKey: KEY, publicKey: '', kind: 'repeater', role: 'repeater', name: 'AUS-Hill', settings: {} });
   assert.throws(() => parseBackup('hello'), /no private key/);
 });
 
@@ -115,7 +115,9 @@ test('restore only onto the same kind of firmware, and not onto the same identit
   assert.equal(restoreProblem(companion, { kind: 'companion', publicKey: 'ef'.repeat(32) }), '');
   assert.match(restoreProblem(companion, { kind: 'repeater', role: 'repeater', publicKey: 'ef'.repeat(32) }), /came from a companion.*runs repeater firmware.*companion firmware first/);
   assert.match(restoreProblem({ kind: 'repeater', role: 'room_server' }, { kind: 'repeater', role: 'repeater' }), /room server/);
-  assert.match(restoreProblem(companion, { kind: 'companion', publicKey: 'CD'.repeat(32) }), /already has this identity/);
+  assert.equal(restoreProblem(companion, { kind: 'companion', publicKey: 'CD'.repeat(32) }), '', 'same identity: settings can still be restored');
+  assert.equal(sameIdentity(companion, { publicKey: 'CD'.repeat(32) }), true);
+  assert.equal(sameIdentity(companion, { publicKey: 'ef'.repeat(32) }), false);
 });
 
 test('companion import: CMD 24 + the 64 bytes; disabled builds say so', async () => {
@@ -135,4 +137,18 @@ test('repeater restore: set prv.key returns the public key it will use', async (
   const c = new RepeaterClient(port);
   assert.equal(await c.setPrivateKey(KEY.toUpperCase()), pub);
   await assert.rejects(c.setPrivateKey('cd'.repeat(64)), /rejected the key/);
+});
+
+import { parseSettings, settingsSummary } from '../public/js/backup.js';
+
+test('saved settings come back out of the file, range-checked', () => {
+  const companion = backupText({ kind: 'companion', privateKey: KEY, date: DATE, settings: [['Radio (MHz,BW,SF,CR)', '910.525,62.5,7,5'], ['Transmit power (dBm)', '18'], ['Location', '30.267, -97.743']] });
+  assert.deepEqual(parseBackup(companion).settings, { radio: { freqMHz: 910.525, bwKHz: 62.5, sf: 7, cr: 5 }, txPowerDbm: 18, location: { lat: 30.267, lon: -97.743 } });
+  const repeater = backupText({ kind: 'repeater', privateKey: KEY, date: DATE, settings: [['Radio (MHz,BW,SF,CR)', '910.5250244,62.5,7,5'], ['Transmit power (dBm)', '22'], ['Latitude', '0.0'], ['Longitude', '0.0'], ['Owner info', 'Alex|Discord @alex']] });
+  const s = parseBackup(repeater).settings;
+  assert.deepEqual(s.radio, { freqMHz: 910.525, bwKHz: 62.5, sf: 7, cr: 5 }, 'stored float rounded to what was set');
+  assert.equal(s.location, undefined, '0,0 means no location, not a spot in the ocean');
+  assert.equal(s.ownerInfo, 'Alex\nDiscord @alex');
+  assert.equal(settingsSummary(s), '910.525 MHz · BW62.5 · SF7 · CR5, 22 dBm, owner info');
+  assert.deepEqual(parseSettings('Settings when this was saved:\n  Radio (MHz,BW,SF,CR): 9999,62.5,7,5\n  Transmit power (dBm): 99\n'), {}, 'out-of-range values are dropped');
 });
