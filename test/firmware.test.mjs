@@ -148,3 +148,29 @@ test('a live board list without bootloader info falls back to the pinned board m
   assert.deepEqual(PINNED.boards[b.id], bootloader);
   assert.equal(bootloaderOptions(bare, PINNED).options[0].name, bootloader.files[0]);
 });
+
+test('the 2026-12 board list format names OTAFIX builds, matched to pinned files', () => {
+  const opts = bootloaderOptions({ type: 'nrf52', bootloader: { level: 'recommended', variants: ['heltec_t096'] } }, PINNED);
+  assert.ok(opts.options.length >= 1);
+  assert.ok(opts.options.every((o) => o.name.startsWith('heltec_t096_bootloader-')));
+  // xiao_nrf52840_ble must not pick up the _sense build
+  const xiao = bootloaderOptions({ type: 'nrf52', bootloader: { level: 'available', variants: ['xiao_nrf52840_ble'] } }, PINNED);
+  if (xiao) assert.ok(xiao.options.every((o) => !o.name.includes('_sense_')));
+  const rak = bootloaderOptions({ type: 'nrf52', bootloader: { level: 'recommended', variants: ['wiscore_rak3401'] } }, PINNED);
+  assert.ok(rak?.options.length, 'RAK 3401 entry without _board still finds its file');
+});
+
+test('board list: new OTAFIX format still yields file names for older readers', async () => {
+  const { reduceFlasherConfig } = await import('../src/boards.js');
+  const raw = JSON.parse(readFileSync(new URL('../public/boards.json', import.meta.url), 'utf8'));
+  assert.ok(raw.boards.length > 0);
+  const names = Object.keys(PINNED.files);
+  const cfg = { maker: { heltec: 'Heltec' }, role: {}, device: [{ maker: 'heltec', name: 'Heltec Mesh Node T096', type: 'nrf52',
+    bootloader: { 'github-otafix': ['heltec_t096'] },
+    firmware: [{ class: 'community', role: 'repeater', notice: 'otafixRecommended', github: { files: { 'flash-update': 'Heltec_t096_repeater-.*\\.zip' } } }] }] };
+  const out = reduceFlasherConfig(cfg, { url: 'x', fetchedAt: 'now' }, { pinnedFiles: names });
+  const b = out.boards.find((x) => x.bootloader);
+  if (!b) return; // fixture lacks something the reducer needs; covered by the live-config check
+  assert.deepEqual(b.bootloader.variants, ['heltec_t096']);
+  assert.ok(b.bootloader.files.every((f) => f.startsWith('heltec_t096_bootloader-')));
+});

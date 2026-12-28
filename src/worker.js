@@ -29,6 +29,7 @@
 
 import { RELEASES_API, routeApi, summarizeReleases, upstreamAssetUrl, bootloaderAssetUrl } from './releases.js';
 import { FLASHER_CONFIG_URL, reduceFlasherConfig } from './boards.js';
+import PINNED_BOOTLOADERS from '../public/bootloaders.json' with { type: 'json' };
 
 const FIRMWARE_TTL = 86400 * 7;      // a tagged asset never changes
 const LIST_EDGE_TTL = 60;            // seconds a list answer may sit in the edge cache
@@ -133,7 +134,7 @@ async function loadBoards() {
       // What the flasher's server says about the file, for the provenance line.
       lastModified: upstream.headers.get('last-modified') ?? '',
       etag: upstream.headers.get('etag') ?? '',
-    }),
+    }, { pinnedFiles: Object.keys(PINNED_BOOTLOADERS.files) }),
     fetchedAt,
   };
 }
