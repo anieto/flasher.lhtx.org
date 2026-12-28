@@ -175,3 +175,30 @@ test('reads the public key for checking a wipe', async () => {
   assert.equal(await new RepeaterClient(fakePort({ 'get public.key': `> ${hex}` })).getPublicKey(), hex.toLowerCase());
   assert.equal(await new RepeaterClient(fakePort({ 'get public.key': '> nope' })).getPublicKey(), '');
 });
+
+import { ownerInfoLine, ownerInfoBytes, ownerInfoProblem, OWNER_INFO_MAX_BYTES } from '../public/js/repeater.js';
+
+test('owner info: lines become |, trimmed, 119-byte limit counted in bytes', () => {
+  assert.equal(ownerInfoLine('  Alex (alex@example.com)\n Discord @alex \n\n'), 'Alex (alex@example.com)|Discord @alex');
+  assert.equal(OWNER_INFO_MAX_BYTES, 119);
+  assert.equal(ownerInfoProblem('a'.repeat(119)), '');
+  assert.match(ownerInfoProblem('a'.repeat(120)), /at most 119/);
+  assert.equal(ownerInfoBytes('é'), 2);
+  assert.match(ownerInfoProblem('é'.repeat(60)), /this is 120/);
+});
+
+test('owner info: read with line breaks, written as one | line, unsupported firmware is null', async () => {
+  const port = fakePort({
+    'get owner.info': '> Alex|Discord @alex',
+    'set owner.info Alex|Discord @alex': 'OK',
+  });
+  const c = new RepeaterClient(port);
+  assert.equal(await c.getOwnerInfo(), 'Alex\nDiscord @alex');
+  await c.setOwnerInfo('Alex\nDiscord @alex');
+  assert.deepEqual(port.sent.slice(-1), ['set owner.info Alex|Discord @alex']);
+  const old = new RepeaterClient(fakePort({ 'get owner.info': 'unknown config: owner.info' }));
+  assert.equal(await old.getOwnerInfo(), null);
+  const empty = new RepeaterClient(fakePort({ 'get owner.info': '> ' }));
+  assert.equal(await empty.getOwnerInfo(), '');
+  await assert.rejects(c.setOwnerInfo('x'.repeat(120)), /at most 119/);
+});
