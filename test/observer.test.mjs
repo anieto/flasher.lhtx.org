@@ -182,3 +182,11 @@ test('a disabled source (Cairn) is never offered or relayed, but stays well-form
   assert.deepEqual(names.filter((n) => new RegExp(files['flash-wipe']).test(n)), ['MeshCore-HeltecV4-Cairn142-2026-12-11-ble-full.bin']);
   assert.deepEqual(names.filter((n) => new RegExp(files['flash-update']).test(n)), ['MeshCore-HeltecV4-Cairn142-2026-12-11-ble-update.bin']);
 });
+
+test('an unchanged region code is not sent again (it would drop every broker connection)', async () => {
+  const port = scripted(['analyzer-us', 'analyzer-eu', 'meshtexas', 'none', 'none', 'none']);
+  const results = await runPlan(observerSteps(new RepeaterClient(port), { iata: 'SAT', currentIata: 'SAT', preset: 'meshtexas' }), () => {});
+  assert.equal(results[0].detail, 'SAT, already set');
+  assert.ok(!port.sent.some((l) => l.startsWith('set mqtt.iata')));
+  assert.equal(results[1].detail, 'already set up in slot 3');
+});
