@@ -57,6 +57,7 @@
     <li data-step="5">Apply settings</li>
     <li data-step="6">Done</li>
     <li data-step="7">Back up</li>
+    <li data-step="8">Restore</li>
   </ol>
 
   <!-- ================= start : which path ================= -->
@@ -75,6 +76,7 @@
     <p class="muted"><strong>Not sure?</strong> If its screen shows MeshCore, or the MeshCore app can pair with it, it already runs MeshCore. Many new radios ship with Meshtastic instead and need the install.</p>
     <p class="start-wipe">Radio acting up, or not sure what's on it? <button type="button" class="linklike" id="btn-start-wipe">Start over with a clean wipe</button>: Lasso erases it and reinstalls MeshCore.</p>
     <p class="start-wipe">Just want a copy of a radio's identity first? <button type="button" class="linklike" id="btn-start-backup">Back up a radio</button>: connect it and save its key to a file. Nothing on the radio changes.</p>
+    <p class="start-wipe">Have a backup file? <button type="button" class="linklike" id="btn-start-restore">Restore a radio's identity</button>. The radio has to run the same kind of MeshCore firmware the backup came from (companion, repeater or room server), so install that first if it doesn't.</p>
   </section>
 
   <!-- ================= step 1 : choose board and role ================= -->
@@ -265,6 +267,7 @@
     <ul class="checklist">
       <li><strong>Close anything else using the radio</strong>, such as the MeshCore app, a flasher tab or a serial monitor. Only one program can talk to it at a time.</li>
       <li id="connect-dfu-note" hidden><strong>Just flashed it with another tool?</strong> Unplug it and plug it back in, so it starts MeshCore instead of staying in flashing (DFU) mode.</li>
+      <li id="connect-restore-note" hidden><strong>Restoring a backup?</strong> The radio must already run the same kind of MeshCore firmware the backup came from: Companion (USB or Bluetooth) for a companion backup, Repeater for a repeater, Room server for a room server. A restore only puts the identity back; it doesn't change the firmware. Need to flash it first? <button type="button" class="linklike" id="btn-restore-install">Install MeshCore</button>, then come back to <strong>Restore a radio's identity</strong> on the first screen.</li>
     </ul>
 
     <p class="muted" id="connect-preferred" hidden></p>
@@ -457,6 +460,31 @@
     <div id="backup-only-after" hidden>
       <p><strong>Keep the file private.</strong> Anyone who has it can act as this node. The admin password isn't in it: radios never read it back.</p>
       <p class="actions"><button id="btn-backup-setup" type="button">Set this radio up too</button> <button id="btn-backup-finish" type="button">Disconnect and finish</button></p>
+    </div>
+  </section>
+
+  <!-- ================= step 8 : restore an identity ================= -->
+  <section class="step" data-step="8" aria-labelledby="h-restore" hidden>
+    <h2 id="h-restore">Restore an identity</h2>
+    <p class="muted" id="restore-device"></p>
+    <p>This puts a saved identity back on the connected radio, so it comes back as the same node: same public key, so other nodes, apps and maps know it again. It doesn't change the firmware or other settings.</p>
+    <p class="hint"><strong>Check the firmware first.</strong> The radio must run the same kind of firmware the backup came from: companion, repeater or room server. Lasso checks this against the file and won't restore across kinds. Only run one radio with an identity at a time.</p>
+    <p class="field">
+      <label for="restore-file">Backup file</label>
+      <input id="restore-file" type="file" accept=".txt,text/plain">
+      <span class="hint">The text file Lasso saved, such as <code>name-identity-date.txt</code>. It's read in this browser only.</span>
+    </p>
+    <div id="restore-summary" hidden><dl class="kv" id="restore-kv"></dl></div>
+    <p id="restore-problem" class="error-text" role="alert" hidden></p>
+    <div id="restore-confirm" hidden>
+      <p class="field check" id="restore-name-row"><label for="restore-name"><input id="restore-name" type="checkbox" checked> Also set the name back to <strong id="restore-name-text"></strong></label></p>
+      <p class="field check"><label for="restore-ack"><input id="restore-ack" type="checkbox"> I understand this radio's current identity (key <code id="restore-current-key"></code>) will be replaced.</label></p>
+      <p class="hint">Want a way back? <button type="button" class="linklike" id="btn-restore-backup-first">Back up the current identity first</button>.</p>
+      <p class="actions"><button id="btn-restore" class="primary big" type="button" disabled>Restore identity</button></p>
+    </div>
+    <p id="restore-status" class="muted" role="status"></p>
+    <div id="restore-after" hidden>
+      <p class="actions"><button id="btn-restore-setup" type="button">Set this radio up too</button> <button id="btn-restore-finish" type="button">Finish</button></p>
     </div>
   </section>
 

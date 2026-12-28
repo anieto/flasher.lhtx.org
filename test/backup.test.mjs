@@ -91,3 +91,48 @@ test('the backup-only path: connect then back up, never the setup steps', () => 
   assert.equal(reachable({ client: {} }, STEP.backup), true);
   assert.equal(nearestReachable({ path: 'backup' }, STEP.backup), STEP.connect, 'a reload without a radio goes to connect');
 });
+
+import { parseBackup, restoreProblem, kindLabel } from '../public/js/backup.js';
+
+test('a room server backup says "Room server", not the firmware\'s room_server', () => {
+  assert.match(backupText({ kind: 'repeater', role: 'room_server', privateKey: KEY, date: DATE }), /Type: {8}Room server/);
+  assert.equal(kindLabel('repeater', 'room_server'), 'room server');
+  assert.equal(kindLabel('companion'), 'companion');
+});
+
+test('parseBackup reads this format back, and the older repeater-only file', () => {
+  const text = backupText({ kind: 'companion', name: 'UsefulTowel Desk', privateKey: KEY, publicKey: 'cd'.repeat(32), date: DATE });
+  assert.deepEqual(parseBackup(text), { privateKey: KEY, publicKey: 'cd'.repeat(32), kind: 'companion', role: '', name: 'UsefulTowel Desk' });
+  const room = parseBackup(backupText({ kind: 'repeater', role: 'room_server', privateKey: KEY, date: DATE }));
+  assert.equal(room.kind, 'repeater'); assert.equal(room.role, 'room_server'); assert.equal(room.name, '');
+  const old = ['MeshCore repeater identity backup', 'Node: AUS-Hill', '', 'To restore, in the serial console:', `set prv.key ${KEY.toUpperCase()}`, 'reboot'].join('\n');
+  assert.deepEqual(parseBackup(old), { privateKey: KEY, publicKey: '', kind: 'repeater', role: 'repeater', name: 'AUS-Hill' });
+  assert.throws(() => parseBackup('hello'), /no private key/);
+});
+
+test('restore only onto the same kind of firmware, and not onto the same identity', () => {
+  const companion = { kind: 'companion', role: '', publicKey: 'cd'.repeat(32) };
+  assert.equal(restoreProblem(companion, { kind: 'companion', publicKey: 'ef'.repeat(32) }), '');
+  assert.match(restoreProblem(companion, { kind: 'repeater', role: 'repeater', publicKey: 'ef'.repeat(32) }), /came from a companion.*runs repeater firmware.*companion firmware first/);
+  assert.match(restoreProblem({ kind: 'repeater', role: 'room_server' }, { kind: 'repeater', role: 'repeater' }), /room server/);
+  assert.match(restoreProblem(companion, { kind: 'companion', publicKey: 'CD'.repeat(32) }), /already has this identity/);
+});
+
+test('companion import: CMD 24 + the 64 bytes; disabled builds say so', async () => {
+  const t = fakeTransport(Uint8Array.from([0]));
+  await new CompanionClient(t).importPrivateKey(KEY);
+  assert.equal(t.sent[0][0], 24);
+  assert.equal(t.sent[0].length, 65);
+  assert.equal(t.sent[0][1], 0xab);
+  await assert.rejects(new CompanionClient(fakeTransport(Uint8Array.from([15]))).importPrivateKey(KEY), /without private key import/);
+  await assert.rejects(new CompanionClient(fakeTransport(Uint8Array.from([1, 2]))).importPrivateKey(KEY), /rejected/);
+});
+
+test('repeater restore: set prv.key returns the public key it will use', async () => {
+  const pub = '0c'.repeat(32);
+  const replies = { [`set prv.key ${KEY}`]: `OK, reboot to apply! New pubkey: ${pub.toUpperCase()}`, ['set prv.key ' + 'cd'.repeat(64)]: 'Error, bad key' };
+  const port = { pending: null, clearAll() { this.pending = null; }, clearText() { this.pending = null; }, async sendLine(l) { this.pending = replies[l] ?? null; }, takeCliReply() { const r = this.pending; this.pending = null; return r; } };
+  const c = new RepeaterClient(port);
+  assert.equal(await c.setPrivateKey(KEY.toUpperCase()), pub);
+  await assert.rejects(c.setPrivateKey('cd'.repeat(64)), /rejected the key/);
+});

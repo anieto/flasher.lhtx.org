@@ -134,3 +134,11 @@ test('deep links imply a path', () => {
   assert.deepEqual(PATHS.existing, [STEP.connect, STEP.configure, STEP.done]);
   assert.equal(PATHS.install.length, 6);
 });
+
+test('the restore path: connect, then restore', async () => {
+  const { STEP, PATHS, impliedPath, reachable } = await import('../public/js/steps.js');
+  assert.deepEqual(PATHS.restore, [STEP.connect, STEP.restore]);
+  assert.equal(impliedPath(STEP.restore), 'restore');
+  assert.equal(reachable({}, STEP.restore), false);
+  assert.equal(reachable({ client: {} }, STEP.restore), true);
+});
