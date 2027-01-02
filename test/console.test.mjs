@@ -13,7 +13,7 @@ test('destructive and secret commands need a second press; reading settings does
 
 test('a copied log has no keys or passwords', () => {
   const log = ['get prv.key', `  -> > ${KEY}`, 'password hunter2', '  -> password now: hunter2', 'set guest.password letmein', '  -> OK',
-    'get guest.password', '  -> > letmein', 'set wifi.pwd my wifi pass', 'set mqtt3.password sesame', 'get bridge.secret', '  -> > s3cret', '> set pin 482913', 'ping me', 'get radio', '  -> > 910.525,62.5,7,5'].join('\n');
+    'get guest.password', '  -> > letmein', 'set wifi.pwd my wifi pass', 'set mqtt3.password sesame', 'get bridge.secret', '  -> > s3cret', '> set pin 482913', '  > pin is now 482913', 'ping me', 'get radio', '  -> > 910.525,62.5,7,5'].join('\n');
   const out = redact(log);
   for (const secret of [KEY, 'hunter2', 'letmein', 'my wifi pass', 'sesame', 's3cret', '482913']) assert.ok(!out.includes(secret), secret);
   assert.ok(out.includes('> 910.525,62.5,7,5') && out.includes('ping me'));
