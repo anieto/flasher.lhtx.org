@@ -164,8 +164,8 @@ test('observer files: fresh = merged image at 0x0, update = app at 0x10000, and 
   assert.equal(update.name, 'Heltec_v3_repeater_observer_mqtt-v1.19.0.3-70078b0.bin');
   assert.equal(update.address, 0x10000);
   assert.equal(pickAsset(v4, 'repeater', newest, { source: obs }).name, 'heltec_v4_repeater_observer_mqtt-v1.19.0.3-70078b0-merged.bin');
-  assert.deepEqual(sourcesFor('heltec-v3', 'repeater').map((s) => s.id), ['observer']);
-  assert.deepEqual(sourcesFor('heltec-v3', 'companionBle'), [], 'observer is for repeaters and room servers');
+  assert.deepEqual(sourcesFor('heltec-v3', 'repeater').map((s) => s.id), ['observer', 'powersaving']);
+  assert.ok(!sourcesFor('heltec-v3', 'companionBle').some((s) => s.id === 'observer'), 'observer is for repeaters and room servers');
 });
 
 test('a disabled source (Cairn) is never offered or relayed, but stays well-formed', () => {

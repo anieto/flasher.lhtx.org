@@ -17,6 +17,7 @@ import { RepeaterClient, regionLines, adminPasswordProblem, ownerInfoLine, owner
 import { loadScopeData, scopesForCounty, needsAllowFlood } from './scopes.js';
 import { planCompanion, planRepeater, runPlan, validateNodeName, pathHashBytes } from './configure.js';
 import { explainNoAnswer } from './diagnose.js';
+import { versionFromReply } from './version.js';
 import { createDirectoryPicker } from './directory-ui.js';
 import { createLocationPicker } from './location-ui.js';
 import { locationCommands } from './location.js';
@@ -1031,7 +1032,7 @@ async function detectOverSerial(port) {
       ownerInfo,
       observer: observerIata !== null,
       observerIata: observerIata && observerIata !== 'not set' ? observerIata : '',
-      device: { firmwareVersion: (version.match(/v?\d+\.\d+(\.\d+)?/) ?? [''])[0], manufacturer },
+      device: { firmwareVersion: versionFromReply(version), manufacturer },
       selfInfo: { ...(name ? { name } : {}), ...(publicKey ? { publicKey } : {}) },
     };
   } catch {
