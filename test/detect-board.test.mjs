@@ -72,7 +72,7 @@ test('a silent radio falls back to its USB id, and says nothing it cannot know',
   const r = await detectBoard(p, { meshtasticTimeout: 50 });
   assert.equal(r.firmware, '');
   assert.equal(r.ids.length, 2);
-  assert.match(describeDetection({ ...r, ids: [], chip: 'nrf52' }, []), /can't tell which board/);
+  assert.match(describeDetection({ ...r, ids: [], chip: 'nrf52' }, []), /can't tell which board.*Bluetooth companions never answer over USB/);
 });
 
 test('Meshtastic parsing survives noise, truncation and unknown models', () => {
